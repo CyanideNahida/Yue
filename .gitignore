@@ -1,0 +1,21 @@
+node_modules/
+dist/
+var/
+release/
+.tmp/
+*.db*
+*.sqlite*
+*.log
+.env*
+config.json
+*private*
+assets/yue-[s]elf.png
+Yue-diary*.md
+state/
+archive/
+*.jsonl
+!fixtures/synthetic/**/state/
+!fixtures/synthetic/**/archive/
+!fixtures/synthetic/**/*.jsonl
+!fixtures/synthetic/旧 桥/diary/Yue-diary.md
+!fixtures/synthetic/旧 桥/diary/Yue-diary-private.md

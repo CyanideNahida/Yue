@@ -1,0 +1,1 @@
+﻿[{"id":"one","desc":"描述","localNote":"备注","usage":"用途","tags":["测试"],"localPath":"图 库/图.png","url":"https://example.invalid/a?secret=test","createdAt":"2026-01-01T00:00:00Z"},{"id":"bad","localPath":"../out.png"},{"id":"missing","localPath":"图 库/不存在.gif"}]

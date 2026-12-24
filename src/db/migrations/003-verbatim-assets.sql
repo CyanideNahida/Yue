@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS verbatim_assets(
+ kind TEXT NOT NULL, path TEXT NOT NULL, sha TEXT NOT NULL, raw BLOB NOT NULL,
+ body TEXT NOT NULL, body_sha TEXT NOT NULL, canon_index TEXT, PRIMARY KEY(kind,sha)
+);
+CREATE TABLE IF NOT EXISTS asset_manifests(
+ digest TEXT PRIMARY KEY, entries TEXT NOT NULL, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS qq_predecessors(
+ live TEXT PRIMARY KEY REFERENCES threads(id), archive TEXT UNIQUE REFERENCES threads(id)
+);
+CREATE TRIGGER IF NOT EXISTS verbatim_immutable BEFORE UPDATE ON verbatim_assets BEGIN SELECT raise(ABORT,'IMMUTABLE'); END;
+CREATE TRIGGER IF NOT EXISTS verbatim_retained BEFORE DELETE ON verbatim_assets BEGIN SELECT raise(ABORT,'IMMUTABLE'); END;
+CREATE TRIGGER IF NOT EXISTS manifest_immutable BEFORE UPDATE ON asset_manifests BEGIN SELECT raise(ABORT,'IMMUTABLE'); END;
+CREATE TRIGGER IF NOT EXISTS manifest_retained BEFORE DELETE ON asset_manifests BEGIN SELECT raise(ABORT,'IMMUTABLE'); END;

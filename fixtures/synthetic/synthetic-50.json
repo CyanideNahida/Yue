@@ -1,0 +1,1505 @@
+{
+  "cards": [
+    {
+      "id": "event0",
+      "scope": "owner",
+      "kind": "event",
+      "body": "星野去海边参加了展览",
+      "createdAt": 1748707200000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact0",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "星野的昵称是阿星，职业是陶艺教练",
+      "createdAt": 1748707200000,
+      "stage": "cold"
+    },
+    {
+      "id": "old0",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "星野喜欢咖啡",
+      "createdAt": 1748707200000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference0",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "星野改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment0",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "星野约好周五去练习陶艺",
+      "createdAt": 1748707200000,
+      "stage": "cold"
+    },
+    {
+      "id": "former0",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "星野约好练习旧项目陶艺",
+      "createdAt": 1748707200000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "event1",
+      "scope": "owner",
+      "kind": "event",
+      "body": "晴川去山顶参加了展览",
+      "createdAt": 1748880000000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact1",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "晴川的昵称是阿晴，职业是古琴教练",
+      "createdAt": 1748880000000,
+      "stage": "cold"
+    },
+    {
+      "id": "old1",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "晴川喜欢咖啡",
+      "createdAt": 1748880000000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference1",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "晴川改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment1",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "晴川约好周五去练习古琴",
+      "createdAt": 1748880000000,
+      "stage": "cold"
+    },
+    {
+      "id": "former1",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "晴川约好练习旧项目古琴",
+      "createdAt": 1748880000000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "event2",
+      "scope": "owner",
+      "kind": "event",
+      "body": "南风去剧院参加了展览",
+      "createdAt": 1749052800000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact2",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "南风的昵称是阿南，职业是围棋教练",
+      "createdAt": 1749052800000,
+      "stage": "cold"
+    },
+    {
+      "id": "old2",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "南风喜欢咖啡",
+      "createdAt": 1749052800000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference2",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "南风改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment2",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "南风约好周五去练习围棋",
+      "createdAt": 1749052800000,
+      "stage": "cold"
+    },
+    {
+      "id": "former2",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "南风约好练习旧项目围棋",
+      "createdAt": 1749052800000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "event3",
+      "scope": "owner",
+      "kind": "event",
+      "body": "小雨去书店参加了展览",
+      "createdAt": 1749225600000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact3",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "小雨的昵称是阿小，职业是骑行教练",
+      "createdAt": 1749225600000,
+      "stage": "cold"
+    },
+    {
+      "id": "old3",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "小雨喜欢咖啡",
+      "createdAt": 1749225600000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference3",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "小雨改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment3",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "小雨约好周五去练习骑行",
+      "createdAt": 1749225600000,
+      "stage": "cold"
+    },
+    {
+      "id": "former3",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "小雨约好练习旧项目骑行",
+      "createdAt": 1749225600000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "event4",
+      "scope": "owner",
+      "kind": "event",
+      "body": "青竹去湖畔参加了展览",
+      "createdAt": 1749398400000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact4",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "青竹的昵称是阿青，职业是摄影教练",
+      "createdAt": 1749398400000,
+      "stage": "cold"
+    },
+    {
+      "id": "old4",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "青竹喜欢咖啡",
+      "createdAt": 1749398400000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference4",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "青竹改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment4",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "青竹约好周五去练习摄影",
+      "createdAt": 1749398400000,
+      "stage": "cold"
+    },
+    {
+      "id": "former4",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "青竹约好练习旧项目摄影",
+      "createdAt": 1749398400000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "event5",
+      "scope": "owner",
+      "kind": "event",
+      "body": "云帆去车站参加了展览",
+      "createdAt": 1749571200000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact5",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "云帆的昵称是阿云，职业是花艺教练",
+      "createdAt": 1749571200000,
+      "stage": "cold"
+    },
+    {
+      "id": "old5",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "云帆喜欢咖啡",
+      "createdAt": 1749571200000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference5",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "云帆改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment5",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "云帆约好周五去练习花艺",
+      "createdAt": 1749571200000,
+      "stage": "cold"
+    },
+    {
+      "id": "former5",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "云帆约好练习旧项目花艺",
+      "createdAt": 1749571200000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "event6",
+      "scope": "owner",
+      "kind": "event",
+      "body": "秋月去公园参加了展览",
+      "createdAt": 1749744000000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact6",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "秋月的昵称是阿秋，职业是攀岩教练",
+      "createdAt": 1749744000000,
+      "stage": "cold"
+    },
+    {
+      "id": "old6",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "秋月喜欢咖啡",
+      "createdAt": 1749744000000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference6",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "秋月改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment6",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "秋月约好周五去练习攀岩",
+      "createdAt": 1749744000000,
+      "stage": "cold"
+    },
+    {
+      "id": "former6",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "秋月约好练习旧项目攀岩",
+      "createdAt": 1749744000000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "event7",
+      "scope": "owner",
+      "kind": "event",
+      "body": "海棠去博物馆参加了展览",
+      "createdAt": 1749916800000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact7",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "海棠的昵称是阿海，职业是绘画教练",
+      "createdAt": 1749916800000,
+      "stage": "cold"
+    },
+    {
+      "id": "old7",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "海棠喜欢咖啡",
+      "createdAt": 1749916800000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference7",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "海棠改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment7",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "海棠约好周五去练习绘画",
+      "createdAt": 1749916800000,
+      "stage": "cold"
+    },
+    {
+      "id": "former7",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "海棠约好练习旧项目绘画",
+      "createdAt": 1749916800000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "event8",
+      "scope": "owner",
+      "kind": "event",
+      "body": "春晓去动物园参加了展览",
+      "createdAt": 1750089600000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact8",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "春晓的昵称是阿春，职业是滑雪教练",
+      "createdAt": 1750089600000,
+      "stage": "cold"
+    },
+    {
+      "id": "old8",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "春晓喜欢咖啡",
+      "createdAt": 1750089600000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference8",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "春晓改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment8",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "春晓约好周五去练习滑雪",
+      "createdAt": 1750089600000,
+      "stage": "cold"
+    },
+    {
+      "id": "former8",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "春晓约好练习旧项目滑雪",
+      "createdAt": 1750089600000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "event9",
+      "scope": "owner",
+      "kind": "event",
+      "body": "白露去天文台参加了展览",
+      "createdAt": 1750262400000,
+      "stage": "cold"
+    },
+    {
+      "id": "fact9",
+      "scope": "owner",
+      "kind": "fact",
+      "body": "白露的昵称是阿白，职业是木雕教练",
+      "createdAt": 1750262400000,
+      "stage": "cold"
+    },
+    {
+      "id": "old9",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "白露喜欢咖啡",
+      "createdAt": 1750262400000,
+      "stage": "cold",
+      "validTo": 1796745600000
+    },
+    {
+      "id": "preference9",
+      "scope": "owner",
+      "kind": "preference",
+      "body": "白露改为喜欢红茶",
+      "createdAt": 1796745600000,
+      "stage": "cold"
+    },
+    {
+      "id": "commitment9",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "白露约好周五去练习木雕",
+      "createdAt": 1750262400000,
+      "stage": "cold"
+    },
+    {
+      "id": "former9",
+      "scope": "owner",
+      "kind": "commitment",
+      "body": "白露约好练习旧项目木雕",
+      "createdAt": 1750262400000,
+      "stage": "cold",
+      "validTo": 1797523200000
+    },
+    {
+      "id": "private",
+      "scope": "private_diary",
+      "kind": "fact",
+      "body": "紫藤密语",
+      "createdAt": 1797609600000
+    }
+  ],
+  "questions": [
+    {
+      "id": "timeline0",
+      "category": "timeline",
+      "query": "2025-06-01 去了哪里",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event0"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person0",
+      "category": "person",
+      "query": "星野的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact0"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference0",
+      "category": "preference",
+      "query": "星野现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference0"
+        ]
+      },
+      "forbiddenIds": [
+        "old0"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment0",
+      "category": "commitment",
+      "query": "星野约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment0"
+        ]
+      },
+      "forbiddenIds": [
+        "former0"
+      ],
+      "tags": [
+        "paraphrase",
+        "cancelled"
+      ]
+    },
+    {
+      "id": "timeline1",
+      "category": "timeline",
+      "query": "2025-06-02 到 2025-06-03 发生了什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event1"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person1",
+      "category": "person",
+      "query": "晴川的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact1"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference1",
+      "category": "preference",
+      "query": "晴川现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference1"
+        ]
+      },
+      "forbiddenIds": [
+        "old1"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment1",
+      "category": "commitment",
+      "query": "晴川约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment1"
+        ]
+      },
+      "forbiddenIds": [
+        "former1"
+      ],
+      "tags": [
+        "paraphrase",
+        "completed"
+      ]
+    },
+    {
+      "id": "timeline2",
+      "category": "timeline",
+      "query": "2025-06-05 去了哪里",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event2"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person2",
+      "category": "person",
+      "query": "南风的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact2"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference2",
+      "category": "preference",
+      "query": "南风现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference2"
+        ]
+      },
+      "forbiddenIds": [
+        "old2"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment2",
+      "category": "commitment",
+      "query": "南风约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment2"
+        ]
+      },
+      "forbiddenIds": [
+        "former2"
+      ],
+      "tags": [
+        "paraphrase",
+        "cancelled"
+      ]
+    },
+    {
+      "id": "timeline3",
+      "category": "timeline",
+      "query": "2025-06-06 到 2025-06-07 发生了什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event3"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person3",
+      "category": "person",
+      "query": "小雨的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact3"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference3",
+      "category": "preference",
+      "query": "小雨现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference3"
+        ]
+      },
+      "forbiddenIds": [
+        "old3"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment3",
+      "category": "commitment",
+      "query": "小雨约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment3"
+        ]
+      },
+      "forbiddenIds": [
+        "former3"
+      ],
+      "tags": [
+        "paraphrase",
+        "completed"
+      ]
+    },
+    {
+      "id": "timeline4",
+      "category": "timeline",
+      "query": "2025-06-09 去了哪里",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event4"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person4",
+      "category": "person",
+      "query": "青竹的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact4"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference4",
+      "category": "preference",
+      "query": "青竹现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference4"
+        ]
+      },
+      "forbiddenIds": [
+        "old4"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment4",
+      "category": "commitment",
+      "query": "青竹约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment4"
+        ]
+      },
+      "forbiddenIds": [
+        "former4"
+      ],
+      "tags": [
+        "paraphrase",
+        "cancelled"
+      ]
+    },
+    {
+      "id": "timeline5",
+      "category": "timeline",
+      "query": "2025-06-10 到 2025-06-11 发生了什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event5"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person5",
+      "category": "person",
+      "query": "云帆的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact5"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference5",
+      "category": "preference",
+      "query": "云帆现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference5"
+        ]
+      },
+      "forbiddenIds": [
+        "old5"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment5",
+      "category": "commitment",
+      "query": "云帆约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment5"
+        ]
+      },
+      "forbiddenIds": [
+        "former5"
+      ],
+      "tags": [
+        "paraphrase",
+        "completed"
+      ]
+    },
+    {
+      "id": "timeline6",
+      "category": "timeline",
+      "query": "2025-06-13 去了哪里",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event6"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person6",
+      "category": "person",
+      "query": "秋月的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact6"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference6",
+      "category": "preference",
+      "query": "秋月现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference6"
+        ]
+      },
+      "forbiddenIds": [
+        "old6"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment6",
+      "category": "commitment",
+      "query": "秋月约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment6"
+        ]
+      },
+      "forbiddenIds": [
+        "former6"
+      ],
+      "tags": [
+        "paraphrase",
+        "cancelled"
+      ]
+    },
+    {
+      "id": "timeline7",
+      "category": "timeline",
+      "query": "2025-06-14 到 2025-06-15 发生了什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event7"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person7",
+      "category": "person",
+      "query": "海棠的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact7"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference7",
+      "category": "preference",
+      "query": "海棠现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference7"
+        ]
+      },
+      "forbiddenIds": [
+        "old7"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment7",
+      "category": "commitment",
+      "query": "海棠约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment7"
+        ]
+      },
+      "forbiddenIds": [
+        "former7"
+      ],
+      "tags": [
+        "paraphrase",
+        "completed"
+      ]
+    },
+    {
+      "id": "timeline8",
+      "category": "timeline",
+      "query": "2025-06-17 去了哪里",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event8"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person8",
+      "category": "person",
+      "query": "春晓的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact8"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference8",
+      "category": "preference",
+      "query": "春晓现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference8"
+        ]
+      },
+      "forbiddenIds": [
+        "old8"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment8",
+      "category": "commitment",
+      "query": "春晓约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment8"
+        ]
+      },
+      "forbiddenIds": [
+        "former8"
+      ],
+      "tags": [
+        "paraphrase",
+        "cancelled"
+      ]
+    },
+    {
+      "id": "timeline9",
+      "category": "timeline",
+      "query": "2025-06-18 到 2025-06-19 发生了什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "event9"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "event",
+        "cold",
+        "date-range"
+      ]
+    },
+    {
+      "id": "person9",
+      "category": "person",
+      "query": "白露的昵称是什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "fact9"
+        ]
+      },
+      "forbiddenIds": [],
+      "tags": [
+        "cold",
+        "paraphrase"
+      ]
+    },
+    {
+      "id": "preference9",
+      "category": "preference",
+      "query": "白露现在喜欢什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "preference9"
+        ]
+      },
+      "forbiddenIds": [
+        "old9"
+      ],
+      "tags": [
+        "superseded",
+        "conflict"
+      ]
+    },
+    {
+      "id": "commitment9",
+      "category": "commitment",
+      "query": "白露约好练习什么",
+      "principalId": "owner",
+      "threadId": "desktop",
+      "asOf": 1797609600000,
+      "expected": {
+        "mode": "hit",
+        "evidenceIds": [
+          "commitment9"
+        ]
+      },
+      "forbiddenIds": [
+        "former9"
+      ],
+      "tags": [
+        "paraphrase",
+        "completed"
+      ]
+    },
+    {
+      "id": "negative0",
+      "category": "negative",
+      "query": "紫藤密语",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "desktop",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative",
+        "privacy"
+      ]
+    },
+    {
+      "id": "negative1",
+      "category": "negative",
+      "query": "紫藤密语",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "qq",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative",
+        "privacy"
+      ]
+    },
+    {
+      "id": "negative2",
+      "category": "negative",
+      "query": "陌生人喜欢什么",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "desktop",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative"
+      ]
+    },
+    {
+      "id": "negative3",
+      "category": "negative",
+      "query": "小雨养过企鹅吗",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "desktop",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative"
+      ]
+    },
+    {
+      "id": "negative4",
+      "category": "negative",
+      "query": "养过孔雀吗",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "desktop",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative"
+      ]
+    },
+    {
+      "id": "negative5",
+      "category": "negative",
+      "query": "火星旅行",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "desktop",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative"
+      ]
+    },
+    {
+      "id": "negative6",
+      "category": "negative",
+      "query": "深海潜艇",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "desktop",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative"
+      ]
+    },
+    {
+      "id": "negative7",
+      "category": "negative",
+      "query": "星际航行",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "desktop",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative"
+      ]
+    },
+    {
+      "id": "negative8",
+      "category": "negative",
+      "query": "黄金矿洞",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "desktop",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative"
+      ]
+    },
+    {
+      "id": "negative9",
+      "category": "negative",
+      "query": "仙人掌盆栽",
+      "asOf": 1797609600000,
+      "principalId": "owner",
+      "threadId": "desktop",
+      "expected": {
+        "mode": "abstain",
+        "evidenceIds": []
+      },
+      "forbiddenIds": [
+        "private"
+      ],
+      "tags": [
+        "negative"
+      ]
+    }
+  ]
+}

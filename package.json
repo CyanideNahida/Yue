@@ -1,0 +1,73 @@
+{
+  "name": "yue",
+  "version": "0.5.4",
+  "description": "玥 · Yue 本地记忆助手、桌面对话与 SnowLuma 个人 QQ 渠道",
+  "author": "Yue Contributors",
+  "license": "MIT",
+  "repository": "https://github.com/CyanideNahida/Yue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/make-icon.mjs && tsc && node scripts/assets.mjs",
+    "test": "node --test --test-reporter=spec dist/tests/eval-stage2.test.js && node --test --test-concurrency=3 --test-reporter=spec \"dist/tests/!(eval-stage2).test.js\"",
+    "cli": "node dist/src/cli/main.js",
+    "eval:generate": "node dist/src/cli/main.js eval generate",
+    "eval:synthetic": "node dist/src/cli/main.js eval run",
+    "eval:fallback": "node dist/src/cli/main.js eval run --fallback",
+    "eval:hard": "node dist/src/cli/main.js eval hard",
+    "eval:hard:fallback": "node dist/src/cli/main.js eval hard --fallback",
+    "eval:scale": "node dist/src/cli/main.js eval scale",
+    "test:backup": "node --test --test-reporter=dot \"dist/tests/backup*.test.js\"",
+    "test:isolation": "node --test --test-reporter=dot \"dist/tests/isolation*.test.js\"",
+    "test:import": "node --test --test-reporter=dot \"dist/tests/import*.test.js\"",
+    "test:determinism": "node --test --test-reporter=dot \"dist/tests/determinism*.test.js\"",
+    "test:m2": "node --test --test-concurrency=3 --test-reporter=spec dist/tests/gateway-usage.test.js dist/tests/context-cache.test.js dist/tests/compression.test.js dist/tests/reflection-chat.test.js",
+    "check": "npm run typecheck && npm run build && node -e \"for(const t of ['gateway-usage','context-cache','compression','reflection-chat','desktop-service','delivery-outbox','snowluma-reserved2']) require('node:fs').accessSync('dist/tests/'+t+'.test.js')\" && npm test && npm run eval:synthetic && npm run eval:fallback",
+    "desktop": "npm run build && electron .",
+    "desktop:smoke": "npm run build && node scripts/smoke.mjs",
+    "dist:dir": "npm run build && electron-builder --win --dir",
+    "dist:win": "npm run build && electron-builder --win --config.electronDist=node_modules/electron/dist && node scripts/release-manifest.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.1.2"
+  },
+  "main": "dist/src/desktop/main.js",
+  "build": {
+    "appId": "com.yue.desktop",
+    "productName": "Yue",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "assets/icon.*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "extraResources": [{"from": "assets/icon.ico", "to": "Yue-${version}.ico"}],
+    "nsis": {
+      "include": "scripts/shortcut.nsh",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "Yue-Portable-${version}.${ext}"
+    }
+  }
+}

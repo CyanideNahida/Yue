@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="navy">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data: yue-media: blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>玥 · Yue</title>
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<div class="titlebar" aria-hidden="true"></div>
+<aside>
+  <div class="brand">
+    <img class="emblem" src="../../../../assets/icon.png" alt="">
+    <b>玥</b><span>YUE</span><small id="build"></small>
+  </div>
+  <nav aria-label="主要页面">
+    <button data-view="live" data-icon="live" aria-current="page" class="nav-item selected is-active">QQ 实况</button>
+    <button data-view="qq" data-icon="link" class="nav-item">QQ 连接</button>
+    <button data-view="brain" data-icon="book" class="nav-item">她的记忆</button>
+    <button data-view="usage" data-icon="usage" class="nav-item">花费统计</button>
+    <button data-view="settings" data-icon="settings" class="nav-item">设置</button>
+    <button data-view="map" data-icon="map" class="nav-item">运行图谱</button>
+  </nav>
+  <div class="tide" aria-hidden="true">
+    <svg viewBox="0 0 200 146" fill="none">
+      <defs>
+        <linearGradient id="sea" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".26"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+      </defs>
+      <g fill="var(--gold)"><path d="M51 27q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5ZM151 41q0 3.5 3.5 3.5-3.5 0-3.5 3.5 0-3.5-3.5-3.5 3.5 0 3.5-3.5Z"/><circle cx="90" cy="13" r="1"/><circle cx="31" cy="65" r="1.3"/><circle cx="171" cy="21" r="1.5"/></g>
+      <path d="M-1 85Q55 66 106 87T201 78V146H-1" fill="url(#sea)"/>
+      <g stroke="currentColor" stroke-width="1.15" stroke-linecap="round">
+        <path d="M67 76q-2-14 11-24t36 2l8 4q12 6 19-5-1 12-12 17 10 1 16 10-13 0-20-6-16 11-42 7Z" fill="url(#sea)"/>
+        <path d="M69 67q6 9 24 7m-1-5q8 15 19 9-7-3-9-9M89 41q-2-6-9-5m12 4q1-10 8-10"/>
+        <path d="M-1 96Q48 62 97 84t104 0m-202 23q51-30 100-9t102-3M-1 85Q40 73 56 79m65 33q41 7 80-9" opacity=".55"/>
+      </g>
+      <circle cx="81" cy="61" r="1.4" fill="currentColor"/>
+    </svg>
+  </div>
+  <footer>
+    <button id="offer" hidden class="gold"></button>
+    <div class="telemetry">
+      <div data-icon="model"><span id="modelState"></span></div>
+      <div data-icon="shield"><span id="fts"></span></div>
+      <div data-icon="cache"><span id="cacheState"></span></div>
+    </div>
+    <div class="theme-dock segments" role="group" aria-label="快速切换外观">
+      <button data-theme-id="navy" data-icon="navy" aria-label="深海夜月" title="深海夜月"></button>
+      <button data-theme-id="dark" data-icon="dark" aria-label="深夜石墨" title="深夜石墨"></button>
+      <button data-theme-id="light" data-icon="light" aria-label="晨光海盐" title="晨光海盐"></button>
+    </div>
+
+  </footer>
+</aside>
+<main>
+<section id="live">
+  <header class="companion">
+    <button class="portrait" id="editYue" title="更换玥的头像" aria-label="更换玥的头像"><span class="avatar"><img src="../../../../assets/icon.png" alt=""></span><i class="presence"></i></button>
+    <div class="headline"><h1>QQ 实况</h1><div class="subline"><span>玥</span><span id="liveBadge"></span></div></div>
+    <div class="model-chip" tabindex="0" data-icon="model"><span id="model"></span></div>
+    <div id="quota" tabindex="0"><span id="quotaText"></span><div><i id="quotaBar"></i></div></div>
+    <button id="toggleActivity" aria-controls="activity" aria-expanded="true" data-icon="pulse">动态抽屉</button>
+    <button class="primary pill" id="quick">开始回 QQ</button>
+  </header>
+  <div class="workspace">
+    <div class="conversation">
+      <div class="panelTitle"><h2 data-icon="chat">我的 QQ 私聊</h2><small id="linkState"></small><button id="backgroundToggle" aria-controls="backgroundTools" aria-expanded="false" data-icon="palette">聊天背景</button></div>
+      <div id="backgroundTools" hidden></div>
+      <div class="chatBody">
+        <svg class="seascape" aria-hidden="true" viewBox="0 0 640 600" preserveAspectRatio="none" fill="none">
+          <defs><linearGradient id="current" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+          <g stroke="currentColor" stroke-opacity=".45" fill="url(#current)">
+            <path d="M-10 389Q93 307 293 398T650 321V610H-10"/>
+            <path d="M-10 339Q154 505 355 418T650 450V610H-10"/>
+            <path d="M-10 485Q116 370 344 489T650 401V610H-10"/>
+            <path d="M-10 501Q112 409 314 508T650 429V610H-10"/>
+          </g>
+        </svg>
+        <svg class="orbit" aria-hidden="true" viewBox="0 0 640 400" fill="none">
+          <g stroke="currentColor" stroke-width=".8" opacity=".6">
+            <circle cx="320" cy="196" r="93" stroke-dasharray="1 6"/>
+            <circle cx="320" cy="196" r="128" stroke-dasharray="174 16 3 8"/>
+            <ellipse cx="320" cy="196" rx="263" ry="66" transform="rotate(-22 320 196)"/>
+            <path d="M320 30V81M320 310v60M158 196h53m218 0h53"/>
+          </g>
+          <g fill="var(--gold)">
+            <path d="M341 142a58 58 0 1 0 34 74 53 53 0 0 1-34-74"/>
+            <path id="starlight" d="M351 168q0 14 11 14-11 0-11 14 0-14-11-14 11 0 11-14"/>
+            <use href="#starlight" x="-146" y="-44"/><use href="#starlight" x="88" y="61"/>
+            <circle cx="320" cy="68" r="3"/><circle cx="192" cy="196" r="3"/>
+          </g>
+        </svg>
+        <div id="log" aria-live="polite"></div></div>
+      <button id="newer" hidden data-icon="down">有新消息</button>
+      <div class="mirror" data-icon="sync"><span id="mirrorText"></span></div>
+    </div>
+    <article id="activity">
+      <div class="panelTitle"><h2 data-icon="pulse">星轨观测舱</h2>
+        <div class="fit" id="levels" role="group" aria-label="动态详细程度">
+          <button data-level="minimal">精简</button><button data-level="standard">标准</button><button data-level="detailed">详细</button>
+        </div></div>
+      <div class="stats">
+        <span data-icon="timer">用时 <b id="elapsed">—</b></span>
+        <span data-icon="cache">缓存命中率 <b id="roundCache">—</b></span>
+      </div>
+      <div id="events"></div>
+    </article>
+  </div>
+</section>
+<section id="brain" hidden>
+  <header><div class="headline"><h1>她的记忆</h1><small>留住聊过的事，也留一点只属于她的空间。</small></div></header>
+  <div class="scroll">
+    <article class="tasks">
+      <div class="card-head"><div><h2 data-icon="layers">记忆容量</h2><p id="capacityHint"></p></div><strong id="fill"></strong></div>
+      <progress id="progress" aria-label="记忆容量" value="0"></progress>
+      <div class="row wrap actions">
+        <small>平时全自动，想提前整理时再点</small>
+        <button data-icon="layers" id="compact" title="先备份原话，再整理旧对话">整理记忆</button>
+        <button data-icon="spark" id="reflect" title="每天 23:20 自动提炼最多 3 条值得记住的新事">今日小结</button>
+        <button data-icon="sync" id="refresh" title="让玥重新写下最近聊到哪了">更新近况摘要</button>
+      </div>
+    </article>
+    <article>
+      <div class="card-head"><div><h2 data-icon="book">记忆卡片</h2><p id="cardTitle"></p></div>
+        <div id="filter" class="segments" role="group" aria-label="卡片状态">
+          <button data-state="active" aria-pressed="true">当前记住的</button><button data-state="upcoming" aria-pressed="false">近期安排</button><button data-state="superseded" aria-pressed="false">已更新旧版</button><button data-state="retired" aria-pressed="false">已归档</button><button data-state="disputed" aria-pressed="false">待确认<span id="disputedCount"></span></button>
+        </div>
+      </div>
+      <div class="row"><div class="search" data-icon="search"><input id="query" aria-label="搜索记忆" placeholder="搜索卡片和聊天原话"></div>
+        <div class="select"><select id="channel" aria-label="聊天来源"><option value="all">全部</option><option value="qq">QQ 私聊</option><option value="desktop">桌面</option></select></div>
+        <div class="select"><select id="mode" aria-label="搜索范围"><option value="current">当前</option><option value="historical">历史</option></select></div>
+      </div><div id="hits"></div><div id="cards"></div>
+    </article>
+    <article>
+      <div class="card-head"><div><h2 data-icon="feather">日记</h2><p id="diaryTitle"></p></div>
+        <div class="segments" role="group" aria-label="选择日记"><button id="public" aria-pressed="true">公开日记</button><button id="private" aria-pressed="false" data-icon="lock">私人日记</button></div>
+      </div>
+      <div class="privacy-line" data-icon="shield"><span id="privacy">私人日记仅在本机解锁查看</span><button hidden id="unlock" class="gold">解锁查看</button></div>
+      <div id="entries"></div>
+    </article>
+    <article><div class="card-head"><div><h2 data-icon="chat">她记住的近况</h2><p>下次聊起时，玥会从这里接着说。</p></div></div><p id="handoff"></p>
+      <details><summary>记忆占用与技术编号</summary><div id="revision"></div><code id="hash"></code><div id="bars"></div></details>
+    </article>
+    <article><div class="card-head"><div><h2 data-icon="shield">玥的设定与规则</h2><p>这里显示原文是否完整保留。</p></div></div><div id="rules"></div></article>
+  </div>
+</section>
+<section id="usage" hidden>
+  <header><div class="headline"><h1>花费统计</h1><small>本机累计用量以 Token 计，费用按模型单价估算。</small></div></header>
+  <div class="scroll">
+    <p id="cacheHealth" role="status"></p>
+    <div id="metrics"></div>
+    <article class="usage-share">
+      <div class="card-head"><div><h2 data-icon="layers">输入构成</h2><p>已命中缓存的内容可以重复利用。</p></div><strong id="inputTotal"></strong></div>
+      <div id="shareBar"></div><div id="legend"></div>
+    </article>
+    <article><div class="card-head"><div><h2 data-icon="usage">按用途统计</h2><p>查看聊天、整理记忆和反思各用了多少。</p></div></div>
+      <div class="table-wrap"><table id="table"></table></div>
+      <small>命中率仅按已上报缓存信息的输入计算。未上报用量或没有报价时显示「—」。</small>
+    </article>
+  </div>
+</section>
+<section id="settings" hidden>
+  <header><div class="headline"><h1>设置</h1></div><button id="test" data-icon="link">保存并测试连接</button><button id="save" class="primary" data-icon="check">保存设置</button></header>
+  <div class="scroll">
+    <article>
+      <div class="card-head"><div><h2 data-icon="palette">外观主题</h2><p>点选即刻切换，下次打开时沿用。</p></div></div>
+      <div class="themes" role="group" aria-label="外观主题">
+          <button data-theme-id="navy"><span class="preview" aria-hidden="true"><i></i><i></i><i></i></span><span class="swatch-label" data-icon="navy">深海夜月<span data-icon="check"></span></span></button>
+          <button data-theme-id="dark"><span class="preview" aria-hidden="true"><i></i><i></i><i></i></span><span class="swatch-label" data-icon="dark">深夜石墨<span data-icon="check"></span></span></button>
+          <button data-theme-id="light"><span class="preview" aria-hidden="true"><i></i><i></i><i></i></span><span class="swatch-label" data-icon="light">晨光海盐<span data-icon="check"></span></span></button>
+      </div>
+    </article>
+    <article id="appearance">
+      <h2 data-icon="palette">头像与私聊背景</h2>
+      <div class="row wrap"><span class="avatar sample"><img src="../../../../assets/icon.png" alt=""></span><strong>玥的头像</strong><button id="pickYue">更换头像</button><button id="clearYue">恢复默认</button></div>
+      <div class="row wrap"><span class="myFace sample"><img src="../../../../assets/icon.png" alt=""></span><strong>我的头像</strong><button id="pickUser">更换头像</button><button id="clearUser">恢复默认</button></div>
+      <div id="backgroundSettings"></div>
+    </article>
+    <template id="backgroundTemplate">
+      <div class="row wrap"><span class="bgSample"></span><strong>私聊专属背景</strong><button class="pickBg">选择背景图</button><button class="clearBg">清除背景</button></div>
+      <div class="fit" role="group" aria-label="背景显示方式">
+        <button data-fit="ambient" title="完整显示，柔焦同图填充四周">氛围完整</button>
+        <button data-fit="contain" title="完整原图，主题底色">纯色完整</button>
+        <button data-fit="cover" title="铺满画面，可上下调节">铺满</button>
+      </div>
+      <div class="bgSliders">
+        <label class="position" hidden>画面位置 · 偏上 / 居中 / 偏下 <output></output><input type="range" name="chatBgPosition" min="0" max="100" step="1" value="50"></label>
+        <label>背景显示强度 <output></output><input type="range" name="chatBgOpacity" min="0.15" max="0.9" step="0.01" value="0.35"></label>
+        <label>柔和模糊 <output></output><input type="range" name="chatBgBlur" min="0" max="12" step="0.5" value="2"></label>
+      </div>
+    </template>
+    <article id="providers">
+      <div class="card-head"><div><h2 data-icon="model">模型连接</h2><p>每个服务商的地址、模型和密钥分开保存。</p></div>
+        <button id="addProvider" data-icon="plus">添加兼容节点</button></div>
+      <select id="provider" hidden aria-label="模型服务商"></select>
+      <div id="providerList" role="group" aria-label="模型服务商"></div>
+      <div class="fields">
+        <label>服务地址<input id="url" spellcheck="false"></label>
+        <label>接口密钥<input id="key" type="password" autocomplete="off"></label>
+        <div id="modelField"><label for="modelId">模型名称</label><div class="row"><input id="modelId" spellcheck="false"><button id="fetchModels" data-icon="incoming">获取可用模型</button></div></div>
+        <label>思考档位<span class="select"><select id="effort"><option value="off">关闭（不思考）</option><option value="low">低</option><option value="medium">中</option><option value="high">高（推荐）</option><option value="max">极限</option></select></span></label>
+        <label>后台轻量模型<input id="utility" placeholder="默认跟随主模型"></label>
+        <label class="toggle clear-key"><span>清除已存密钥<small>平时留空即可沿用，仅存本机。</small></span><input type="checkbox" role="switch" id="clear"></label>
+      </div>
+      <small id="goHint">OpenCode Go 支持多种模型。默认使用 deepseek-v4.1-flash，可选择关闭、低、高或极限。</small>
+      <label class="toggle"><span>允许联网搜索<small>用公开关键词查资料。关闭后仍可阅读你发来的链接。</small></span><input id="webSearch" type="checkbox" role="switch"></label>
+    </article>
+    <article id="updates">
+      <div class="card-head"><div><h2 data-icon="sync">软件更新</h2><p>从可信的本机目录查找并校验安装包。</p></div><small id="version"></small></div>
+      <div class="row wrap"><span id="updateStatus" role="status">尚未检查更新</span>
+        <button id="checkUpdate">检查更新</button><button id="installUpdate" class="primary" disabled>一键更新并重启</button></div>
+      <ul id="notes" hidden></ul>
+      <details id="changelogDrawer"><summary>更新日志</summary><div id="changelog"></div></details>
+      <details><summary>更新包目录</summary>
+        <div class="row"><input id="updateDir" aria-label="更新包目录" placeholder="例如 /path/to/yue/release"><button id="saveDir">保存并检查</button></div>
+        <small>留空时读取环境变量 YUE_UPDATE_DIR。</small>
+      </details>
+    </article>
+    <article>
+      <div class="card-head"><div><h2 data-icon="layers">记忆与启动</h2><p>设置整理时机，以及打开和关闭窗口时的行为。</p></div></div>
+      <div class="row wrap"><strong id="threshold"></strong><div class="segments" role="group" aria-label="记忆整理上限">
+        <button data-k="120">12 万</button><button data-k="250">25 万</button><button data-k="500">50 万</button></div></div>
+      <input type="range" id="soft" min="60000" max="700000" step="1000" aria-labelledby="threshold">
+      <strong id="recent"></strong><input type="range" id="keep" min="6" max="40" aria-labelledby="recent">
+      <label class="toggle"><span>自动整理记忆<small>达到上限时先备份，再整理旧对话。</small></span><input id="auto" type="checkbox" role="switch"></label>
+      <label class="toggle"><span>开机自动打开<small>回复方式可在 QQ 连接页设置。</small></span><input id="login" type="checkbox" role="switch"></label>
+      <label class="toggle">关闭窗口后在后台继续运行<input id="tray" type="checkbox" role="switch"></label>
+    </article>
+    <article><details><summary><span><h2 data-icon="cache">本机数据</h2><small>查看数据位置或备份全部记忆。</small></span></summary>
+      <button id="backup">备份全部记忆</button><button id="exportPack">导出换机包</button> <button id="restorePack">从换机包恢复</button>
+      <p>换机包包含主人聊天、公开日记、记忆卡和外观设置，不含私人日记、密钥和连接令牌。图片只列清单。文件未加密，请妥善保管。</p><code id="paths"></code><p id="backupPath"></p></details></article>
+    <article><details><summary><span><h2 data-icon="incoming">从旧版导入数据</h2><small>先检查文件，再导入单独的副本，保留现有数据。</small></span></summary>
+      <div class="row"><input id="source" placeholder="旧版文件夹完整路径" aria-label="旧版文件夹"><button id="preview">检查文件</button><button id="import" disabled>导入</button></div>
+      <div id="report"></div></details></article>
+  </div>
+</section>
+<section id="qq" hidden>
+  <header><div class="headline"><h1>QQ 连接</h1></div><span class="status waiting" id="badge" aria-live="polite">正在查看状态</span>
+    <button id="active" class="primary pill" hidden data-icon="play">开始回 QQ</button><button id="shadow" class="gold pill" hidden data-icon="pause">暂停回 QQ（临时静音）</button>
+  </header>
+  <div class="scroll">
+    <article>
+      <div class="card-head"><div><h2 data-icon="link">连接概况</h2><p>只有通过全部安全检查，玥才能回复指定的会话。</p></div></div>
+      <label class="toggle"><span>打开软件后自动让玥开始回 QQ<small>连上 QQ 且确认旧版未运行时自动开启回复，不用每次手动点</small></span><input type="checkbox" role="switch" id="autoActive"></label>
+      <dl class="overview">
+        <div><dt data-icon="pulse">QQ 连接状态</dt><dd id="connection"></dd></div>
+        <div><dt data-icon="shield">回复范围</dt><dd id="target"></dd></div>
+        <div><dt data-icon="navy">当前状态</dt><dd id="rooms"></dd></div>
+      </dl>
+      <div class="row wrap" id="next"><div id="guide" aria-live="polite">正在查看 QQ 连接状态…</div>
+        <button id="launchCompanion" data-icon="power" hidden>启动 QQ 并连接</button><button id="confirmOld" hidden>我已关掉旧版</button>
+        <button id="configure" hidden>检查连接设置</button><button id="recheck" data-icon="sync" hidden>刷新状态</button>
+      </div>
+    </article>
+    <article>
+      <div class="card-head"><div><h2 data-icon="navy">陪伴方式</h2><p>需要安静时，随时可以暂停回复。</p></div></div>
+      <div class="toggle quota"><span>每天最多主动找你<small>下午和晚上会留次数，约好的闹钟另算。</small></span><div class="segments" id="activeQuota" role="group" aria-label="每天最多主动找你"></div></div>
+      <label class="toggle"><span>允许玥主动找我、到点自己醒来<small>开启回复后生效，晚安后不打扰。</small></span><input type="checkbox" role="switch" id="proactive"></label>
+      <label class="toggle"><span>打开 Yue 时自动启动 QQ 与连接服务<small id="pauseHint" hidden>更改后会重新检查连接。</small></span><input type="checkbox" role="switch" id="autoLaunchCompanion" disabled></label>
+    </article>
+    <article><div class="card-head"><div><h2 data-icon="send">最近发出的 QQ 消息</h2><p>仅发送失败的消息可以重发，状态不明时请先在 QQ 核对。</p></div></div><div id="deliveries"></div></article>
+    <article><details id="advanced"><summary><span><h2 data-icon="settings">高级设置与安全自检</h2><small>排查连接问题，或更改账号和回复范围。</small></span></summary>
+      <details><summary>开聊前 7 项安全检查明细</summary><ul id="locks"></ul></details>
+      <details id="pathsPanel"><summary>连接与路径设置（QQNT / SnowLuma / 白名单 / 密钥）</summary>
+        <div class="row"><label for="qqntPath">QQNT 程序路径</label><input id="qqntPath" placeholder="例如 D:\QQNT\QQ.exe"></div>
+        <div class="row"><label for="home">SnowLuma 目录</label><input id="home"><button id="discover">自动识别并保存（暂停连接）</button></div>
+        <div class="fields" id="qfields"></div>
+        <label class="toggle">启用连接<input type="checkbox" role="switch" id="enabled"></label>
+        <label class="toggle">我已关掉旧版<input type="checkbox" role="switch" id="stopped"></label>
+        <small>多个号码用逗号隔开。保存后会重新检查回复权限，不会补发旧消息。</small>
+        <div class="row"><button id="qtest">测试连接</button><button id="qsave" class="primary">保存连接设置</button></div>
+      </details>
+    </details></article>
+  </div>
+</section>
+<section id="map" hidden>
+  <header><div class="headline"><h1>运行图谱</h1></div><button id="reloadMap" data-icon="sync">刷新</button></header>
+  <div class="scroll" id="mapContent"></div>
+</section>
+</main>
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <div class="row"><h2 id="pickerTitle" data-icon="model">选择可用模型</h2><button id="closePicker" data-icon="close" aria-label="关闭"></button></div>
+  <div class="search" data-icon="search"><input id="searchModel" placeholder="搜索模型名称" aria-label="搜索模型" autocomplete="off" autofocus></div>
+  <div id="modelList" role="group" aria-label="可用模型"></div>
+  <div class="row"><small id="modelCount" role="status"></small><button id="chooseModel" class="primary" disabled>使用此模型</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
