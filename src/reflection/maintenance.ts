@@ -8,7 +8,7 @@ import {type ContextInput} from '../context/builder.js'
 import {executeTool} from '../core/tools.js'
 import {resolveScope} from '../domain/policy.js'
 import {day,shanghai} from '../domain/time.js'
-import {one,type YueDatabase} from '../domain/types.js'
+import {one,type Row,type YueDatabase} from '../domain/types.js'
 import {request} from '../gateway/client.js'
 import type {Models} from '../gateway/providers.js'
 import {bundle} from '../import/assets.js'
@@ -84,7 +84,8 @@ async function writeDay(db:YueDatabase,q:Input,scope:string,start:number,source:
             const a=JSON.parse(f.arguments)
             if(a.book!==undefined&&a.book!==book||typeof a.body!=='string'||a.body.length>12000||Object.keys(a).some(k=>!['book','body'].includes(k)))
                 throw Error('INVALID_DIARY')
-            if(executeTool(db,{...q,asOf,diaryCheck:true},'diary_write',{book,body:a.body})!=='already_written') written.push(book)
+            const saved=executeTool(db,{...q,asOf,diaryCheck:true},'diary_write',{book,body:a.body})
+            if(saved!=='already_written'&&(saved as Row)?.status!=='already_written') written.push(book)
         }finally{release()}
     }
     if(!missingBooks(db,start).length) db.prepare("insert or ignore into kv values(?,?,'true',1,?)").run(scope,marker,q.asOf)

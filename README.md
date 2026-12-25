@@ -9,7 +9,7 @@
     <img src="https://img.shields.io/badge/Storage-node%3Asqlite%20(FTS5%20%2B%20Fallback)-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite" />
     <img src="https://img.shields.io/badge/Runtime%20Deps-0-brightgreen?style=flat-square" alt="Zero Runtime Dependencies" />
     <img src="https://img.shields.io/badge/Hard%20Eval-140%2F140%20(0%25%20FPR)-0ea5e9?style=flat-square" alt="Hard Eval 140/140" />
-    <img src="https://img.shields.io/badge/Tests-386%2F386-10b981?style=flat-square" alt="Tests 386/386" />
+    <img src="https://img.shields.io/badge/Tests-393%2F393-10b981?style=flat-square" alt="Tests 386/386" />
     <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
   </p>
 </div>
@@ -126,7 +126,7 @@ Yue 内置了 140 题对抗评测集（`eval:hard`）、强制无 FTS5 降级评
 | 10,000 规模 · 1-Hop 实体联想附加 P95 | **0.51 ms** |
 | 365 天混入 3,000 / 5,000 条闲聊 · 核心记忆 Top-3 命中 | **20 / 20 (100%)** |
 | 100 轮连续对话 · 冻结前缀稳定率 / 漂移次数 | **100% / 0 次** |
-| 单元测试 & 集成回归 | **386 / 386 PASS** |
+| 单元测试 & 集成回归 | **393 / 393 PASS** |
 
 完整分阶段演进数据见 [记忆基准记录](docs/MEMORY-BENCHMARK-BASELINE.md) 与 [YueMemoryProgram 设计文档](docs/YueMemoryProgram.md)。
 
@@ -159,7 +159,7 @@ npm install
 npm run check
 ```
 
-`npm run check` 会依次执行 TypeScript 类型检查、构建、386 项单测与集成测试、合成记忆评测以及无 FTS5 降级评测。
+`npm run check` 会依次执行 TypeScript 类型检查、构建、393 项单测与集成测试、合成记忆评测以及无 FTS5 降级评测。
 
 ### 2. 单独跑记忆基准测试
 
@@ -215,7 +215,7 @@ src/
 ├── adapters/       # 可选 OneBot v11 (SnowLuma) 渠道适配与 7 重防双发互锁
 └── eval/           # 140 题对抗基准、规模/抗噪/冻结前缀离线评测框架
 docs/               # 记忆架构演进计划、基准数据与桌面/渠道文档
-tests/              # 386 项单元测试与端到端回归测试
+tests/              # 393 项单元测试与端到端回归测试
 ```
 
 ---

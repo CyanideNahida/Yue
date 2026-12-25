@@ -432,15 +432,16 @@ export class Reserved2 {
             let p=c.probability
             if(r.thoughts?.some(t=>t.category==='pendingThought')) p=Math.min(1,p*1.4)
             if(r.lastOut&&now-r.lastOut<12*minute) p*=.7
-            if(hour<7) p*=.15
             if((r.out??[]).filter(t=>now-t<60*minute).length>=8) p*=.5
             const cold=gap>300*minute
             if(cold) p=Math.max(p,.7)
             p=Math.min(.95,p+Math.max(0,(min-60)/60)*.12)
+            if(hour<7) p*=.15
+            const longWait=hour>=7&&min>=120
             const roll=this.random()
             const stop=quiet?'晚安后不打扰':gap<c.minGapMs*((r.unansweredProactive??0)>=2?3:1)?'冷却中':(r.count??0)>=quota?(quota===c.maxPerDay?'今日已满':'为稍后留一次机会'):
-                occupied?'会话忙':idle<c.idleThresholdMs?'刚聊过':min<120&&roll>=p?'本次未打扰':''
-            note('主动检查：距上次聊 '+min+' 分钟，'+(stop||(min>=120?'久等放行':'主动醒来'))+' · 概率 '+Math.round(p*100)+'%')
+                occupied?'会话忙':idle<c.idleThresholdMs?'刚聊过':!longWait&&roll>=p?'本次未打扰':''
+            note('主动检查：距上次聊 '+min+' 分钟，'+(stop||(longWait?'久等放行':'主动醒来'))+' · 概率 '+Math.round(p*100)+'%')
             if(!stop) r.proactiveReserved=true
             this.save()
             if(!stop) return this.autonomous(id,cold?'proactiveCheck:cold':'proactiveCheck')

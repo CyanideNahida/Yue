@@ -24,7 +24,7 @@ export const tools=[
     tool('memory_timeline',{fromDate:string,toDate:string,limit:{type:'integer',minimum:1,maximum:20}}),
     tool('card_write',{triggers:{type:'array',items:{type:'string',minLength:2,maxLength:16},maxItems:12},body:string,subject_key:string,predicate_key:string,topic:string},['body']),
     tool('handoff_write',{body:string},['body']),
-    tool('diary_read',{book:string,limit:{type:'integer'}}),tool('diary_write',{body:string,text:string,book:string,private:{type:'boolean'}})
+    tool('diary_read',{book:{type:'string',enum:['owner']},limit:{type:'integer',minimum:1,maximum:20,description:'返回最近几篇公开日记（默认 3 篇，最多 20 篇）'}}),tool('diary_write',{body:string,text:string,book:string,private:{type:'boolean'}})
 ]
 export function memoryTail(db:YueDatabase,q:Access){
     if(!ownerAccess(db,q)) return ''
@@ -32,9 +32,12 @@ export function memoryTail(db:YueDatabase,q:Access){
         .reverse().map(r=>r.body).join('\n').slice(-4000)
 }
 export function diary(db:YueDatabase,q:Access){
+    return recentPublicDiary(db,q,3).map(body=>body.slice(-400))
+}
+function recentPublicDiary(db:YueDatabase,q:Access,limit:number){
     if(!ownerAccess(db,q)) return []
     return rows(db,`select body from episodes where scope=? and kind='diary' and (thread_id is null or thread_id=?)
-        and created_at<=? order by created_at desc,rowid desc limit 3`,resolveScope(db,q).scope,q.threadId,q.asOf).map(r=>String(r.body).slice(-400))
+        and created_at<=? order by created_at desc,rowid desc limit ?`,resolveScope(db,q).scope,q.threadId,q.asOf,limit).map(r=>String(r.body))
 }
 export function search(db:YueDatabase,q:Access,text:string,sources?:Map<string,string>,matches?:Match[]){
     return catalogSearch(db,q,{text},matches).map(({id,body,kind})=>{
@@ -91,9 +94,8 @@ export function executeTool(db:YueDatabase,q:Access,name:string,a:Row){
     if(name==='memory_append'&&ownerAccess(db,q)&&safe(a.body)) return addEpisode(db,scope,null,'legacy_memory',a.body,q.asOf)
     if(name==='diary_read'){
         if(!ownerAccess(db,q)) throw Error('ACCESS_DENIED')
-        if(a.limit) return rows(db,"select body from episodes where kind='diary' and scope=? and (thread_id is null or thread_id=?) and created_at<=? order by created_at desc,rowid desc limit 100",scope,q.threadId,q.asOf)
-            .reverse().map(r=>r.body).join('\n').slice(-a.limit)
-        return diary(db,q)
+        if(a.limit>20) throw Error('INVALID_LIMIT')
+        return recentPublicDiary(db,q,a.limit??3).map(body=>Array.from(body).slice(0,1200).join(''))
     }
     if(!safe(a.body)||!safe(JSON.stringify(a))) throw Error('UNSAFE_WRITE')
     if(name==='card_write'){
@@ -117,7 +119,7 @@ export function executeTool(db:YueDatabase,q:Access,name:string,a:Row){
     if(q.diaryCheck){
         const start=Math.floor((q.asOf+28800000)/86400000)*86400000-28800000
         if(one(db,`select 1 ok from episodes e join scopes s on s.id=e.scope where s.principal_id=? and e.kind=?
-            and e.created_at>=? and e.created_at<? limit 1`,q.principalId,a.private?'private_diary':'diary',start,start+86400000).ok) return 'already_written'
+            and e.created_at>=? and e.created_at<? limit 1`,q.principalId,a.private?'private_diary':'diary',start,start+86400000).ok) return {ok:true,status:'already_written',note:'今日该本已保存，无需重写或回读。'}
     }
     if(!a.private) return addEpisode(db,scope,null,'diary',a.body,q.asOf)
     let id=one(db,"select id from scopes where principal_id=? and kind='private_diary' and brain_id='yue'",q.principalId).id

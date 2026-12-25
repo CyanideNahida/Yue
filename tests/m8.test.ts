@@ -43,7 +43,10 @@ test('active owner only, gap, daily quota, long wait and midnight reset',t=>{
     assert.equal(tick(90),'proactiveCheck')
     assert.equal(tick(90),undefined)
     assert.match(notes.at(-1)!,/今日已满/)
-    assert.equal(tick(210),'proactiveCheck')
+    assert.equal(tick(210),undefined) // Midnight resets the quota, but the night roll still applies.
+    assert.match(notes.at(-1)!,/本次未打扰/)
+    roll(0)
+    assert.equal(tick(20),'proactiveCheck:cold')
     c.allowPrivate=[]
     assert.equal(tick(120),undefined)
 })

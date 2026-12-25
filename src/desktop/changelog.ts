@@ -1,5 +1,9 @@
 export type Change={version:string;releasedAt:string;notes:string[]}
 export const changelog:Change[]=[
+    {version:'0.5.5',releasedAt:'2026-12-25 09:00',notes:[
+        '翻阅公开日记时按篇返回，默认显示最近三篇。当天已经写好的日记会提示已保存，避免反复重写。',
+        '北京时间凌晨零点到早上七点前，降低主动聊天的概率。即使两小时没聊，也不会自动放行。'
+    ]},
     {version:'0.5.4',releasedAt:'2026-12-24 21:56',notes:[
         '整理记忆时关闭深度思考，三步共用缓存会话，减少重复读取长对话的时间。',
         '星轨观测舱和顶部上下文栏实时显示提取事实、撰写摘要和复核补漏的进度。',
