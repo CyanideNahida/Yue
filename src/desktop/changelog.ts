@@ -1,5 +1,9 @@
 export type Change={version:string;releasedAt:string;notes:string[]}
 export const changelog:Change[]=[
+    {version:'0.5.6',releasedAt:'2026-12-25 17:48',notes:[
+        '修复部分手机拍摄的照片在 QQ 中无法读取的问题。识别 JPEG 主图后，会去掉末尾附加的相机数据，再发送给视觉模型或保存为表情。',
+        'QQ 图片全部读取失败时，执行记录会标明图片读取失败，方便排查。'
+    ]},
     {version:'0.5.5',releasedAt:'2026-12-25 09:00',notes:[
         '翻阅公开日记时按篇返回，默认显示最近三篇。当天已经写好的日记会提示已保存，避免反复重写。',
         '北京时间凌晨零点到早上七点前，降低主动聊天的概率。即使两小时没聊，也不会自动放行。'

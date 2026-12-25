@@ -49,22 +49,45 @@ function gif(b:Buffer,dimensions=standard){
     throw bad()
 }
 function jpeg(b:Buffer,dimensions=standard){
-    if(dimensions===customDimensions){
-        const end=b.lastIndexOf(Buffer.from([255,217]))
-        if(end<2) throw bad()
-        b=b.subarray(0,end+2)
-    }
-    if(b.toString('hex',0,3)!=='ffd8ff'||b.toString('hex',b.length-2)!=='ffd9') throw bad()
-    let shape
-    for(let i=2;i+4<b.length;){
-        if(b[i++]!==255) throw bad()
-        while(b[i]===255) i++
-        if(i+3>b.length) throw bad()
-        const code=b[i++]!,len=b.readUInt16BE(i)
-        if(len<2||i+len>b.length-2) throw bad()
-        if(code>=192&&code<=207&&![196,200,204].includes(code)&&len>=8) shape=dimensions(b.readUInt16BE(i+5),b.readUInt16BE(i+3))
-        if(code===218&&shape&&i+len<b.length-2) return shape
+    if(b.toString('hex',0,3)!=='ffd8ff') throw bad()
+    let shape,scanned=false,i=2
+    while(i<b.length){
+        if(b[i++]!==0xff) throw bad()
+        while(b[i]===0xff) i++
+        const code=b[i++]!
+        if(code===0xd9){
+            if(!shape||!scanned) throw bad()
+            return {...shape,end:i}
+        }
+        if(!code||code===0xd8) throw bad()
+        if(code===0x01||(code>=0xd0&&code<=0xd7)) continue
+        if(i+2>b.length) throw bad()
+        const len=b.readUInt16BE(i)
+        if(len<2||i+len>b.length) throw bad()
+        // Skip entire segments, including any JPEG thumbnails inside APP1.
+        if(code>=0xc0&&code<=0xcf&&![0xc4,0xc8,0xcc].includes(code)){
+            if(len<11||len!==8+3*b[i+7]!) throw bad()
+            shape=dimensions(b.readUInt16BE(i+5),b.readUInt16BE(i+3))
+        }
+        if(code!==0xda){
+            i+=len
+            continue
+        }
+        if(!shape||len<8||len!==6+2*b[i+2]!) throw bad()
         i+=len
+        const start=i
+        // Stuffed FF bytes and restart markers stay inside the scan.
+        while(i<b.length){
+            if(b[i++]!==0xff) continue
+            const marker=i-1
+            while(b[i]===0xff) i++
+            const next=b[i++]!
+            if(next===0||(next>=0xd0&&next<=0xd7)) continue
+            if(marker===start) throw bad()
+            i=marker
+            scanned=true
+            break
+        }
     }
     throw bad()
 }
@@ -106,7 +129,11 @@ export function inspectCustom(b:Buffer,ext:string){
         if(i<4||b.indexOf('mdat')<0) throw bad()
         return customDimensions(b.readUInt32BE(i+8),b.readUInt32BE(i+12))
     }
-    return (ext==='png'?png:ext==='gif'?gif:ext==='jpg'?jpeg:webp)(b,customDimensions)
+    if(ext==='jpg'){
+        const {end,...shape}=jpeg(b,customDimensions)
+        return shape
+    }
+    return (ext==='png'?png:ext==='gif'?gif:webp)(b,customDimensions)
 }
 export const localLimit=10*1024*1024
 export function verifyImage(data:Buffer,contentType='',limit=imageLimit):VerifiedImage{
@@ -118,6 +145,11 @@ export function verifyImage(data:Buffer,contentType='',limit=imageLimit):Verifie
     const mime=ext==='jpg'?'image/jpeg':'image/'+ext
     const declared=contentType.split(';')[0]!.trim().toLowerCase().replace(/^image\/jpg$/,'image/jpeg')
     if(declared&&declared!=='application/octet-stream'&&declared!==mime) throw new ReadFailure('响应类型与图片文件头不一致')
-    const shape=({png,gif,jpg:jpeg,webp})[ext](data)
+    if(ext==='jpg'){
+        const {end,...shape}=jpeg(data)
+        const clean=end<data.length?Buffer.from(data.subarray(0,end)):data
+        return {data:clean,ext,mime,sha:hash(clean),...shape}
+    }
+    const shape=({png,gif,webp})[ext](data)
     return {data,ext,mime,sha:hash(data),...shape}
 }

@@ -183,7 +183,9 @@ export class MediaTurn {
         if(name==='qq_get_message_images'){
             const m=findSeen(this.seen,a)
             const {frames,notes}=await this.pictures([m],signal,a.index)
-            return new ReadResult({ok:!!frames.length,count:frames.length,notes:frames.length||notes.length?notes:['此消息没有可用图片，不能猜测画面']},frames)
+            if(!frames.length) return new ReadResult({ok:false,error:'IMAGE_READ_FAILED',count:0,
+                notes:notes.length?notes:['此消息没有可用图片，不能猜测画面']})
+            return new ReadResult({ok:true,count:frames.length,notes},frames)
         }
         if(name==='qq_get_sticker_image'||name==='qq_get_self_image'){
             const own=name==='qq_get_self_image'

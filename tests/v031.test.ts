@@ -43,18 +43,18 @@ for(const [rule,body] of [['V2-02','记下来'],['V2-03','sk-sentinelxxxxx'],['S
     })
 test('v031 changelog and verified same/new release notes',async t=>{
     const dir=resolve(temp(t))
-    assert.equal(changelog.length,20)
+    assert.equal(changelog.length,21)
     for(const c of changelog){
         assert.match(c.releasedAt,/^\d{4}-\d\d-\d\d [012]\d:[0-5]\d$/)
         assert.ok(c.notes.length>=2&&c.notes.length<=4)
     }
-    const m={version:'0.5.5',installer:'Yue Setup 0.5.5.exe',size:1,notes:['新说明','新说明',changelog[0]!.notes[0]],
+    const m={version:'0.5.6',installer:'Yue Setup 0.5.6.exe',size:1,notes:['新说明','新说明',changelog[0]!.notes[0]],
         releasedAt:new Date().toISOString(),sha256:createHash('sha256').update('a').digest('hex')}
     writeFileSync(join(dir,m.installer),'a')
     writeFileSync(join(dir,'update-manifest.json'),JSON.stringify(m))
-    for(const version of ['0.3.1','0.5.5']){
+    for(const version of ['0.3.1','0.5.6']){
         const r=await checkUpdate(version,dir)
-        assert.equal(r.changelog?.length,20)
+        assert.equal(r.changelog?.length,21)
         assert.deepEqual(r.changelog?.[0]?.notes,['新说明',...changelog[0]!.notes])
     }
 })
