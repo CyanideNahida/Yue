@@ -1,5 +1,9 @@
 export type Change={version:string;releasedAt:string;notes:string[]}
 export const changelog:Change[]=[
+    {version:'0.5.7',releasedAt:'2026-12-25 18:13',notes:[
+        'QQ 私聊优先呈现角色性格和说话习惯，精简群聊规则与重复提醒，让回复长短更自然。',
+        '分享照片时先聊感受，需要核对细节时再展开。减少反复报时和催促。'
+    ]},
     {version:'0.5.6',releasedAt:'2026-12-25 17:48',notes:[
         '修复部分手机拍摄的照片在 QQ 中无法读取的问题。识别 JPEG 主图后，会去掉末尾附加的相机数据，再发送给视觉模型或保存为表情。',
         'QQ 图片全部读取失败时，执行记录会标明图片读取失败，方便排查。'

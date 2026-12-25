@@ -1,3 +1,4 @@
+import {compactWakeRules} from '../persona/private-prompt.js'
 import type {Row} from '../domain/types.js'
 // Static buildWakePromptV2 literals for profiles predating wake imports.
 const defaults=[
@@ -27,9 +28,9 @@ export function wakeText(at:number,owner:boolean,w:Row,input:string,hits:Row[],d
     const period=hour<5?'凌晨':hour<9?'早上':hour<12?'上午':hour<14?'中午':hour<18?'下午':'晚上'
     const rules=w.原唤醒提示?.length?w.原唤醒提示:defaults
     const block=(title:string,lines:string[])=>lines.length?'【'+title+'】\n'+lines.join('\n'):''
-    const own=[...(w.旧桥只读状态?.recent??[]),...w.近期自己发言].slice(-8)
+    const own=[...(w.旧桥只读状态?.recent??[]),...w.近期自己发言].slice(owner?-4:-8)
     return [
-        '【当前角色】玥',...rules.slice(0,owner?3:4).map((s:string)=>s.trimEnd()),
+        '【当前角色】玥',...compactWakeRules(rules,owner).slice(0,owner?3:4).map((s:string)=>s.trimEnd()),
         '【首回复节奏】'+(w.首回复节奏??'先处理已有消息，完整的问题及时回答。'),
         '【此刻状态】'+(w.唤醒原因??'QQ 来信')+'，未读 '+(w.当前唤醒?.unread??batchRows(input).length)+' 条'+(w.对方可能没说完?'，对方可能没说完':''),
         w.key&&'【当前会话】'+w.key+'　自身 '+w.自身+'　会话令牌 '+w.会话令牌+'（参数名 sessionToken）',
@@ -41,13 +42,15 @@ export function wakeText(at:number,owner:boolean,w:Row,input:string,hits:Row[],d
         w.手写记忆&&'【手写记忆】\n'+w.手写记忆,w.接力&&'【近况交接】\n'+w.接力,
         block('公开日记尾',diary),block('记忆召回',hits.map(h=>(h.timeLabel?'〔'+h.timeLabel+'〕':'')+conversation(h.body,owner))),
         block('刚才想到的事',w.线索??[]),
-        '【时间感】现在是北京时间 '+stamp(at).slice(0,5)+' '+period+(hour%12||12)+'点'+stamp(at).slice(-2)+'分'+(w.距上条来信毫秒!=null?'，距上条来信约 '+Math.round(w.距上条来信毫秒/1000)+' 秒':''),
+        '【时间感】现在是北京时间 '+stamp(at).slice(0,5)+' '+period+(hour%12||12)+'点'+stamp(at).slice(-2)+'分'+(w.距上条来信毫秒!=null?'，距上条来信约 '+Math.round(w.距上条来信毫秒/1000)+' 秒':'')+(owner?'（仅作参考，聊天别刻意报时或催促）':''),
         quote,'闲聊停顿用换行、空格或…，句末不要挂「。」。需要旧消息编号时可先查 qq_get_recent_messages 或 qq_get_unread_messages。',
         owner&&w.reason==='message'&&'摘要和卡片只是索引，问到原话、细节或某天聊了什么时，用 memory_search 或 memory_timeline 定位，再用 memory_expand(id) 翻看原话，别猜。',
         owner&&w.reason==='message'&&'跟他说去洗澡、吃饭或忙一会儿，打算回来接话时，可用 qq_set_wake_config(sleepMs=1200000) 约在 15–35 分钟后醒来，用 qq_memory_append 留条 pendingThought。',
         guidance(w),
         block('图片读取情况',w.图片提示??[]),
         w.key&&'每次调用 QQ 工具都要带上【当前会话】的 sessionToken。',
+        owner&&batchRows(input).some(m=>m.attachments?.some((a:Row)=>a.kind==='image'))&&
+            '（对方发了图：先给真实第一反应，想直接说「喜欢」就说，别逐项列画面物体，别提「看见了/刷出来了」。）',
         '【新消息】\n'+(input==='[]'?'暂无新消息':conversation(input,owner)),
         w.表情提醒
     ].filter(Boolean).join('\n\n')

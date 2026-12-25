@@ -9,6 +9,7 @@ release/
 .env*
 config.json
 *private*
+!src/persona/private-prompt.ts
 assets/yue-[s]elf.png
 Yue-diary*.md
 state/

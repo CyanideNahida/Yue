@@ -1,3 +1,4 @@
+import {compilePrivatePreset,privateHumanVoiceBlock} from '../persona/private-prompt.js'
 import {calibrateContextTokens} from './calibration.js'
 import {boundedHistory} from '../compression/rollup.js'
 import {ruleView} from '../domain/rules.js'
@@ -42,7 +43,8 @@ function persona(db:YueDatabase,scope:string,target:RoleTarget){
     const asset=(kind:string)=>one(db,'select body from persona_assets where scope=? and kind=? order by rowid desc limit 1',scope,kind).body
     if(target==='qq-reserved2'){
         const a=bundle(db)
-        return a?[a.preset,a.role,a.canon].join('\n'):[asset('role'),asset('canon')].join('\n')
+        return a?[a.role,a.canon,privateHumanVoiceBlock,compilePrivatePreset(a.preset)].join('\n\n')
+            :[asset('role'),asset('canon'),privateHumanVoiceBlock].join('\n\n')
     }
     const canon=JSON.parse(asset('canon')??'{}', (k,v)=>['_comment','diary','dir','diary.dir'].includes(k)?undefined:v)
     const role=compileRole(asset('role')??'',target).text.split('\n').filter(l=>!/_comment|diary\.dir/.test(l)).join('\n')
@@ -58,7 +60,7 @@ function definitions(q:ContextInput){
     return [...tools,...social]
 }
 function version(db:YueDatabase,q:ContextInput){
-    return hash(JSON.stringify(['wave1',q.target,q.target==='qq-reserved2'?bundle(db)?.digest:null,definitions(q)]))
+    return hash(JSON.stringify(['v057-human',q.target,q.target==='qq-reserved2'?bundle(db)?.digest:null,definitions(q)]))
 }
 export function publish(db:YueDatabase,q:ContextInput,base:Row,through:number,handoff:string,episode?:string,origin?:string){
     return transaction(db,()=>{
