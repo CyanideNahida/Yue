@@ -119,7 +119,7 @@ export async function installUpdate(currentVersion:string,updateDir:string,hooks
         await hooks.shadow()
         await hooks.close()
         if(!await verify(file,m)) return invalid
-        const child=await (hooks.start??startInstaller)(file,['/S','--force-run'],{shell:false,detached:true,stdio:'ignore'})
+        const child=await (hooks.start??startInstaller)(file,['/S','--updated','--force-run'],{shell:false,detached:true,stdio:'ignore'})
         started=true
         child.unref()
         const timer=setTimeout(()=>hooks.exit(),250)

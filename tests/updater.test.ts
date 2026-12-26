@@ -76,7 +76,7 @@ test('installation verifies again, protects portable and shuts down before detac
         start:async(path,args,options)=>{
             assert.equal(basename(path),manifest.installer)
             assert.notEqual(path,file)
-            assert.deepEqual(args,['/S','--force-run'])
+            assert.deepEqual(args,['/S','--updated','--force-run'])
             assert.deepEqual(options,{detached:true,shell:false,stdio:'ignore'})
             events.push('spawn')
             return {unref(){events.push('unref')}}

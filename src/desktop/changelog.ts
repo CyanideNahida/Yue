@@ -1,5 +1,9 @@
 export type Change={version:string;releasedAt:string;notes:string[]}
 export const changelog:Change[]=[
+    {version:'0.5.8',releasedAt:'2026-12-26 08:45',notes:[
+        '应用内更新会原地保留已有的 Windows 桌面快捷方式，更新后图标仍在原来的位置。',
+        '此修复从 v0.5.8 及更高版本发起的应用内更新开始生效。'
+    ]},
     {version:'0.5.7',releasedAt:'2026-12-25 18:13',notes:[
         'QQ 私聊优先呈现角色性格和说话习惯，精简群聊规则与重复提醒，让回复长短更自然。',
         '分享照片时先聊感受，需要核对细节时再展开。减少反复报时和催促。'
