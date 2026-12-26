@@ -88,9 +88,37 @@ export function stickerPage(entries:Row[],query:string,args:Row,seed:number){
     const offset=Number(args.offset??args.cursor??0)
     if(!Number.isSafeInteger(offset)||offset<0) throw new ReadFailure('请使用有效的表情页码')
     const limit=Math.min(100,Math.max(1,Math.floor(Number(args.limit)||60)))
+    const label=(entry:Row)=>(entry.original+' '+entry.description).toLowerCase()
+    const exact=entries.filter(e=>label(e).includes(query))
+    const terms=[...new Set(query.trim().split(/\s+/))]
+    const tiers=new Map<number,Row[]>([[0,exact]])
+    if(!exact.length&&terms.length>1){
+        for(const entry of entries){
+            const text=label(entry)
+            const score=terms.filter(term=>text.includes(term)).length
+            if(!score) continue
+            if(!tiers.has(score)) tiers.set(score,[])
+            tiers.get(score)!.push(entry)
+        }
+    }
+    const ranked=[...tiers].sort(([a],[b])=>b-a)
+    const total=ranked.reduce((n,[,list])=>n+list.length,0)
+    const items=[]
+    let index=0
+    page:for(const [,list] of ranked){
+        for(const item of interleave(list,seed)){
+            if(index++<offset) continue
+            items.push(item)
+            if(items.length===limit) break page
+        }
+    }
+    const hasMore=offset+items.length<total
+    return {items,total,offset,hasMore,nextOffset:hasMore?offset+items.length:null}
+}
+
+function* interleave(entries:Row[],seed:number){
     const packs=new Map<string,Row[]>()
     for(const entry of entries){
-        if(!(entry.original+' '+entry.description).toLowerCase().includes(query)) continue
         const key=entry.source||'other'
         if(!packs.has(key)) packs.set(key,[])
         packs.get(key)!.push(entry)
@@ -102,9 +130,7 @@ export function stickerPage(entries:Row[],query:string,args:Row,seed:number){
         const rotated=list.slice(rotate,end).concat(list.slice(0,rotate),list.slice(end))
         return {key,list:rotated,index:0,weight:key==='meme'?45:key==='self'?25:30,count:0}
     })
-    const total=pools.reduce((sum,p)=>sum+p.list.length-p.index,0)
-    const items=[]
-    for(let i=0;i<Math.min(total,offset+limit);i++){
+    for(let i=0;i<entries.length;i++){
         if(i%8===0) for(const p of pools) p.count=0
         const available=pools.filter(p=>p.index<p.list.length)
         const capped=available.filter(p=>p.count<(p.key==='meme'?3:p.key==='self'?1:Infinity))
@@ -113,8 +139,6 @@ export function stickerPage(entries:Row[],query:string,args:Row,seed:number){
             .sort((a,b)=>(a.count+1)/a.weight-(b.count+1)/b.weight)[0]!
         pick.count++
         const {id,description}=pick.list[pick.index++]!
-        if(i>=offset) items.push({id,description})
+        yield {id,description}
     }
-    const hasMore=offset+items.length<total
-    return {items,total,offset,hasMore,nextOffset:hasMore?offset+items.length:null}
 }

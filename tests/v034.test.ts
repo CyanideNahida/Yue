@@ -98,8 +98,8 @@ test('034 措辞能改两次，第三次停发，敏感信息立即停止',async
 })
 test('034 空批次已读、精简提示、表情查询复用和空转停止',async t=>{
     const h=harness(t)
-    await h.run(i=>i?[]:[['qq_mark_read'],['qq_get_prompt'],...['开心','开心','难过','意外'].map(query=>['qq_list_stickers',{query}] as [string,{query:string}])],'proactiveCheck')
-    const [mark,prompt,a,b,,last]=h.results()
+    await h.run(i=>i?[]:[['qq_mark_read'],['qq_get_prompt'],...['开心','开心','难过','意外','委屈','生气'].map(query=>['qq_list_stickers',{query}] as [string,{query:string}])],'proactiveCheck')
+    const [mark,prompt,a,b,,,,last]=h.results()
     assert.deepEqual(mark,{ok:true,throughSeq:0,note:'当前无未读消息'})
     assert.ok(JSON.stringify(prompt).length<500)
     assert.deepEqual(a,b)

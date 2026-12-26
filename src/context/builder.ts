@@ -60,7 +60,7 @@ function definitions(q:ContextInput){
     return [...tools,...social]
 }
 function version(db:YueDatabase,q:ContextInput){
-    return hash(JSON.stringify(['v057-human',q.target,q.target==='qq-reserved2'?bundle(db)?.digest:null,definitions(q)]))
+    return hash(JSON.stringify(['v059-warm',q.target,q.target==='qq-reserved2'?bundle(db)?.digest:null,definitions(q)]))
 }
 export function publish(db:YueDatabase,q:ContextInput,base:Row,through:number,handoff:string,episode?:string,origin?:string){
     return transaction(db,()=>{

@@ -260,7 +260,13 @@ export async function runChatTurn(db:YueDatabase,q:ChatInput){
                         if(!rule&&q.diaryCheck&&!diaryTool(call.function.name)) throw Error('ACCESS_DENIED')
                         content=results.get(call)??JSON.stringify(transaction(db,()=>
                             executeTool(db,q,call.function.name,JSON.parse(call.function.arguments))))
-                    }catch{content='{"error":"TOOL_DENIED"}'}
+                    }catch(e){
+                        const code=e instanceof Error?e.message:''
+                        const error=e instanceof ReadFailure?e.message:e instanceof SyntaxError?'INVALID_ARGS':
+                            ['NO_EVIDENCE','ACCESS_DENIED','INVALID_ARGS','INVALID_LIMIT'].includes(code)?code:
+                            executionCode(code)||'TOOL_DENIED'
+                        content=safeJson({ok:false,error})
+                    }
                     if(rule||!results.has(call)) report(call,content)
                     if(call.function.name==='inspect_execution') untrusted=true
                     const response:Message={role:'tool',tool_call_id:call.id,content}

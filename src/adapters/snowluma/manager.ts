@@ -55,6 +55,45 @@ export function turnProblem(error:unknown){
         default:return '本轮回复未完成，稍后会自动重试'
     }
 }
+export function recentOwnerMoments(db:YueDatabase,now:number){
+    return rows(db,`select substr(body,1,160) body from memory_cards
+        where scope='owner' and state='active' and kind in ('event','feeling','preference','fact','other')
+        and created_at between ? and ? and (valid_from is null or valid_from<=?)
+        and (valid_to is null or valid_to>?) and (event_at is null or event_at<=?)
+        and resolution_state='open'
+        order by due_at is null desc,created_at desc,id limit 2`,
+        now-7*86400000,now,now,now,now).map(row=>'最近聊过：'+row.body)
+}
+
+export function turnStickers(stickers:()=>Row[],started:number,checkDebt?:(text:string)=>string){
+    const pages=new Map<string,ReturnType<typeof stickerPage>>()
+    let calls=0,nonEmpty=0,hinted=false
+    return {
+        list(a:Row){
+            const limited={ok:false,reason:'STICKER_PAGE_LIMIT',doNotRepeat:true}
+            if(++calls>4) return limited
+            const query=plain(a.query,60).toLowerCase()
+            const key=JSON.stringify([query,Math.min(100,Math.max(1,Math.floor(Number(a.limit)||60))),Number(a.offset??a.cursor??0)])
+            if(pages.has(key)) return pages.get(key)!
+            if(nonEmpty>=2) return limited
+            const page=stickerPage(stickers(),query,a,started)
+            if(page.total) nonEmpty++
+            pages.set(key,page)
+            return page
+        },
+        afterWait<T extends {messages:{text:string}[]}>(result:T){
+            if(!hinted&&checkDebt&&result.messages.length){
+                const stickerHint=checkDebt(result.messages.map(m=>m.text).join('\n'))
+                if(stickerHint){
+                    hinted=true
+                    return {...result,stickerHint}
+                }
+            }
+            return result
+        }
+    }
+}
+
 export class Manager {
     private http:OneBot
     private ws:OneBotSocket
@@ -531,9 +570,11 @@ export class Manager {
             const web=new WebTurn(seen,searchEnabled,signal,secrets,this.options.reader)
             const hasMedia=(m:Incoming)=>!!(m.replyQuote||m.forwardIds?.length||m.attachments?.length)
             let external=batch.some(hasMedia)
-            const pages=new Map<string,ReturnType<typeof stickerPage>>()
+            const proactive=owner&&(reason.startsWith('proactiveCheck')||reason==='timeout')
             const phrases=forbiddenPhrases(this.db)
             const stickers=()=>choices(this.db,scope)
+            const stickerTurn=turnStickers(stickers,started,proactive?
+                text=>this.social.stickerDebt(id,text,stickers().length>0):undefined)
             const acknowledge=(a:Row,validateOnly=false,mark=false)=>{
                 const floor=this.social.watermark(id)
                 if(mark&&!batch.length&&incorporated<=floor) return {ok:true,throughSeq:floor,note:'当前无未读消息'}
@@ -691,7 +732,7 @@ export class Manager {
                     this.transfer(id,result.messages)
                     external ||= result.messages.some(hasMedia)
                     for(const m of result.messages) if(!seen.some(s=>s.seq===m.seq)){seen.push(m);latest=m.msgId}
-                    return result
+                    return name==='qq_wait_for_messages'?stickerTurn.afterWait(result):result
                 }
                 if(name==='qq_mark_read'){const result=acknowledge(a,false,true);acted=true;return result}
                 if(name==='qq_set_wake_config'){
@@ -701,15 +742,7 @@ export class Manager {
                     acted=true
                     return true
                 }
-                if(name==='qq_list_stickers'){
-                    const query=plain(a.query,60).toLowerCase()
-                    const key=JSON.stringify([query,Math.min(100,Math.max(1,Math.floor(Number(a.limit)||60))),Number(a.offset??a.cursor??0)])
-                    if(pages.has(key)) return pages.get(key)
-                    if(pages.size>=2) return {ok:false,reason:'STICKER_PAGE_LIMIT',doNotRepeat:true}
-                    const page=stickerPage(stickers(),query,a,started)
-                    pages.set(key,page)
-                    return page
-                }
+                if(name==='qq_list_stickers') return stickerTurn.list(a)
                 if(!prepared) throw Error('INVALID_TOOL')
                 const {parts,payloads,texts,gaps}=prepared
                 const signature=JSON.stringify(payloads)
@@ -791,7 +824,10 @@ export class Manager {
                 signal.throwIfAborted()
                 const nudge=owner&&reason==='message'&&this.social.stickerDebt(id,[...history.slice(-2),...batch].map(m=>m.text).join('\n'),stickers().length>0)
                 const wake={key,reason,线索:this.social.clues(id),表情提醒:nudge,图片提示:notes,
-                    silentTimeouts:this.social.silent(id),material:snapshot.material??[...this.social.thoughts(id),...history.slice(-3).map(m=>m.text)].join('\n'),会话令牌:handle,自身:this.login,唤醒原因:!last?round.reason:last.poke?'拍一拍':last.at?'被提及':owner?'主人私聊':'新消息',
+                    silentTimeouts:this.social.silent(id),material:[
+                        snapshot.material??[...this.social.thoughts(id),...history.slice(-3).map(m=>m.text)].join('\n'),
+                        ...(proactive?recentOwnerMoments(this.db,started).map(line=>redact(line,secrets)):[])
+                    ].filter(Boolean).join('\n'),会话令牌:handle,自身:this.login,唤醒原因:!last?round.reason:last.poke?'拍一拍':last.at?'被提及':owner?'主人私聊':'新消息',
                     当前唤醒:this.social.status().find(s=>s.thread===id),
                     对方可能没说完:/[，、；：,;:]$|(?:等一下|我跟你讲|其实吧|但是|然后|就是|等我|还有|因为|所以|等会)$/.test(last?.text.trim()??''),
                     首回复节奏:'先处理已有消息，完整的问题及时回答。需要确认对方是否继续补充时，用 qq_wait_for_messages(purpose="reply", quietMs=12000)，从最后来信计时。',

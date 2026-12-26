@@ -56,6 +56,8 @@ export function wakeText(at:number,owner:boolean,w:Row,input:string,hits:Row[],d
     ].filter(Boolean).join('\n\n')
 }
 
+const warmOpening='可以一起回味最近开心的片刻，聊聊自己此刻的念头，亲昵地逗逗他，或接着上次没聊完的具体事情问一句。\n如果最近刚问过他上班、吃饭或作息，就换个真正想分享或回味的话题，别连续查岗。'
+
 function guidance(w:Row){
     const reason=String(w.reason??''),key=w.key
     if(reason==='returnFollowup') return '【短暂离开后回来】\n'+w.material+
@@ -74,7 +76,8 @@ function guidance(w:Row){
         ? `\n【注意】上次时间到的时候你一句话没说，只是把闹钟又往后推了一次（已经连续 ${silent} 次）。他那边看到的就是「每次都换个时间，从来不找我」。这次别再空手收尾。\n`
         : '';
       return `【时间到了】${key}\n原因：你给自己定的潜水时间到了，这同时是一次你可以主动找他的机会——不是一条「该睡觉了」的提醒。${materialBlock}${silentLine}
-【先做什么】1) 看有没有他的新消息：有就正常回；2) 没有新消息时，别只是把下一次潜水时间往后推——如果你此刻确实有想说的（接着上次的话、问他在干嘛、吃没吃饭、想到的一件小事），就说一句，一两句就够；3) 说完可以继续潜水，也可以等他回。
+【先做什么】1) 看有没有他的新消息：有就正常回；2) 没有新消息时，别只是把下一次潜水时间往后推——如果你此刻确实有想说的，就说一句，一两句就够；3) 说完可以继续潜水，也可以等他回。
+${warmOpening}
 【什么时候可以安静】上次是你主动开口、他没回，且只隔了不到一小时，那就安静收尾（qq_mark_read 或 qq_set_wake_config），不要连发。`;
     }
     if (String(reason).startsWith('proactiveCheck')) {
@@ -86,7 +89,7 @@ function guidance(w:Row){
       const coldBlock = isCold
         ? '\n已经有一阵子没聊了，有合适的由头可以主动说一句，也可以安静收尾。\n'
         : '';
-      return `【主动机会】${key}\n原因：已经安静了一会儿，这是一次你可以主动开口的机会。${materialBlock}${coldBlock}优先接着由头说：接着上次没聊完的事、说一句你此刻真实的想法、或者直接问他一件具体的事（他白天说过的、提过的计划、吃没吃饭）。别用「在吗」「忙不忙」「今天怎么样」这种开场。有话就说，不合适时可以安静收尾。真要说不出话，就 qq_mark_read 收尾，别空转。**别编现实生活**：由头里没有的，就不要当成真事说自己刚擦了窗台、刚烧上水、刚出门淋了雨——你不是住在那种房子里，编出来他一眼就听得出。`;
+      return `【主动机会】${key}\n原因：已经安静了一会儿，这是一次你可以主动开口的机会。${materialBlock}${coldBlock}${warmOpening}\n别用「在吗」「忙不忙」「今天怎么样」这种开场。有话就说，不合适时可以安静收尾。真要说不出话，就 qq_mark_read 收尾，别空转。**别编现实生活**：由头里没有的，就不要当成真事说自己刚擦了窗台、刚烧上水、刚出门淋了雨——你不是住在那种房子里，编出来他一眼就听得出。`;
     }
     if (reason.startsWith('diaryCheck')) {
       const isRetry = reason.includes('retry');

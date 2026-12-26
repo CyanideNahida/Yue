@@ -1,5 +1,10 @@
 export type Change={version:string;releasedAt:string;notes:string[]}
 export const changelog:Change[]=[
+    {version:'0.5.9',releasedAt:'2026-12-26 14:45',notes:[
+        '私聊时先回应彼此的心情。主动聊天也会回味最近一起开心的事，减少反复询问上班、吃饭和作息。',
+        '表情搜索支持用多个词一起找。主动聊天收到回复后，也会适时提醒使用表情。',
+        '修复闹钟因冷却时间还差几秒而错过的问题。工具调用失败时会返回更明确的安全提示。'
+    ]},
     {version:'0.5.8',releasedAt:'2026-12-26 08:45',notes:[
         '应用内更新会原地保留已有的 Windows 桌面快捷方式，更新后图标仍在原来的位置。',
         '此修复从 v0.5.8 及更高版本发起的应用内更新开始生效。'

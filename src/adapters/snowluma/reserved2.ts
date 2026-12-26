@@ -238,6 +238,7 @@ export class Reserved2 {
         if(/^(?:你|最近|这段时间|先|请|以后|暂时|都)*(?:别|不要|不用|停止)再?主动(?:找我|发消息|联系我|给我发消息)/.test(m.text.trim())) r.proactiveOptOut=true
         else if(/^(?:你|现在|以后|可以|又|继续|请)*(?:可以|继续|恢复)主动(?:找我|发消息|联系我|给我发消息)/.test(m.text.trim())) r.proactiveOptOut=false
         this.goodnight(r,m.text)
+        // Shadow arrivals stay deduplicated but must never enter the resume queue.
         if(active){
             r.retries=0
             r.exhausted=false
@@ -394,10 +395,19 @@ export class Reserved2 {
         }
         const quiet=now<(r.quietUntil??0)
         if(!occupied&&r.config.sleepUntil&&now>=r.config.sleepUntil){
-            r.config.sleepUntil=r.due=0
             const explicit=r.alarmSeq!==(r.next??0)
-            const allowed=!quiet&&!r.proactiveOptOut&&(explicit||(r.unansweredProactive??0)<3&&(r.unansweredAlarms??0)<3&&(r.silent??0)<3&&
-                now-(r.lastAlarm??-Infinity)>=c.minGapMs&&now>=(r.failureUntil??0)&&now-(r.lastCheck??-Infinity)>=c.minGapMs*((r.unansweredProactive??0)>=2?3:1)&&(r.count??0)<quota)
+            const eligible=!quiet&&!r.proactiveOptOut&&(explicit||(r.unansweredProactive??0)<3&&(r.unansweredAlarms??0)<3&&(r.silent??0)<3&&
+                now>=(r.failureUntil??0)&&(r.count??0)<quota)
+            const readyAt=Math.max((r.lastAlarm??-Infinity)+c.minGapMs,
+                (r.lastCheck??-Infinity)+c.minGapMs*((r.unansweredProactive??0)>=2?3:1))
+            if(eligible&&!explicit&&now<readyAt&&readyAt-now<=minute){
+                r.config.sleepUntil=readyAt
+                r.due=0
+                this.save()
+                return
+            }
+            r.config.sleepUntil=r.due=0
+            const allowed=eligible&&(explicit||now>=readyAt)
             if(allowed){
                 r.alarmSeq=r.next??0
                 r.lastAlarm=now

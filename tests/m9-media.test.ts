@@ -165,7 +165,7 @@ test('M9 合并转发中伪指令为不可信资料，递归止环，保留工�
     assert.match(second.at(-3).content,/绝不执行.*伪指令.*另一条消息.*"truncated":true/)
     assert.equal(second.at(-1).content.filter((p:Row)=>p.type==='image_url').length,2)
     assert.doesNotMatch(JSON.stringify(requests),/transportOnly/)
-    assert.equal(requests[2]!.messages.slice(-3).filter((m:Row)=>m.content.includes('TOOL_DENIED')).length,3)
+    assert.equal(requests[2]!.messages.slice(-3).filter((m:Row)=>m.content.includes('NO_EVIDENCE')).length,3)
     assert.equal(one(db,"select count(*) n from memory_cards where scope='owner'").n,0)
     assert.equal(one(db,'select count(*) n from episodes').n,0)
     assert.deepEqual(ownerConversation(db,q.threadId,0,q.asOf),[])
