@@ -1,3 +1,5 @@
+import type {Tier} from '../memory/retention.js'
+import {classifySalience} from '../memory/salience.js'
 import {legacyDefaultDueAt,parseDueAt,defaultRemindWindow} from '../memory/prospective.js'
 import {rebuildEntityGraph} from '../memory/entities.js'
 import { readFileSync } from 'node:fs';
@@ -16,6 +18,7 @@ export function migrate(db: YueDatabase) {
             db.exec(sql('001-core'));
         db.exec(sql('003-verbatim-assets'));
         db.exec(sql('004-media'));
+        db.exec(sql('013-v060-vectors'))
         db.exec(`CREATE TABLE IF NOT EXISTS qq_incoming(
             thread_id TEXT NOT NULL, identity TEXT NOT NULL, body TEXT NOT NULL, occurred_at INTEGER NOT NULL,
             PRIMARY KEY(thread_id,identity));
@@ -54,6 +57,23 @@ export function migrate(db: YueDatabase) {
         if(!one(db,"select 1 ok from pragma_table_info('memory_cards') where name='entity_pending'").ok)
             db.exec('alter table memory_cards add column entity_pending integer not null default 0 check(entity_pending in (0,1))')
         db.exec(sql('011-v04x-entities'))
+        const [salienceSql,ttlSql,indexSql]=sql('012-v060-salience').split(/-- TTL|-- Index/)
+        const names=new Set(rows(db,'pragma table_info(memory_cards)').map(r=>r.name))
+        const addSalience=!names.has('salience'),addTtl=!names.has('ttl_kind')
+        if(addSalience) db.exec(salienceSql!)
+        if(addTtl) db.exec(ttlSql!)
+        if(addSalience||addTtl){
+            const update=db.prepare('update memory_cards set salience=?,ttl_kind=? where id=?')
+            const cards=db.prepare(`select id,kind,body,pinned,importance,importance_tier,salience from memory_cards
+                where scope!='private_diary' and scope in (select id from scopes where kind!='private_diary')`)
+            for(const c of cards.iterate()){
+                const meta=classifySalience({kind:String(c.kind),body:String(c.body),pinned:!!c.pinned,
+                    importance:Number(c.importance),importanceTier:c.importance_tier as Tier,
+                    salience:addSalience?undefined:c.salience})
+                update.run(meta.salience,meta.ttlKind,c.id!)
+            }
+        }
+        db.exec(indexSql!)
         const now=Date.now()
         const backfill=db.prepare(`insert or ignore into kv
             select id,'migration.v051_fixes','true',1,? from scopes where id='owner' and kind='owner'`).run(now).changes

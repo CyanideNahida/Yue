@@ -558,7 +558,7 @@ export class DesktopService {
     }
     setCardPinned(cardId:string,pinned:boolean){
         return this.write(()=>{
-            if(typeof pinned!=='boolean'||!this.db.prepare("update memory_cards set pinned=? where scope='owner' and id=?").run(+pinned,cardId).changes)
+            if(typeof pinned!=='boolean'||!this.db.prepare("update memory_cards set pinned=?,ttl_kind=case when ? then 'permanent' else ttl_kind end where scope='owner' and id=?").run(+pinned,+pinned,cardId).changes)
                 throw Error('INVALID_CARD')
             return {cardId,pinned}
         })

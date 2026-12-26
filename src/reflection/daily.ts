@@ -5,12 +5,14 @@ import {one,rows,type YueDatabase,type Row} from '../domain/types.js'
 import {resolveScope} from '../domain/policy.js'
 import {shanghai} from '../domain/time.js'
 import {transaction} from '../db/transaction.js'
-import {buildContext,publish,type ContextInput} from '../context/builder.js'
+import {active,buildContext,publish,type ContextInput} from '../context/builder.js'
+import {anchorHandoffTime,handoffPrompt,normalizeHandoff,parseHandoff,rolloverHandoff} from '../memory/handoff.js'
 import {dateOf,factPrompt,saveFacts,safe} from '../compression/guard.js'
 import {request} from '../gateway/client.js'
 import type {Models} from '../gateway/providers.js'
 import {diary,ownerDesktop,addEpisode} from '../core/tools.js'
 import {buildSnapshot} from '../memory/snapshot.js'
+import {runDreamConsolidation} from './dream.js'
 
 type Input=ContextInput&Models
 async function ask(db:YueDatabase,q:Input,content:string){
@@ -19,11 +21,42 @@ async function ask(db:YueDatabase,q:Input,content:string){
         purpose:'reflection',step:0,messages:[{role:'user',content}],...(q.signal?{signal:q.signal}:{})})
     return JSON.parse(result.content) as Row
 }
+function rollover(db:YueDatabase,q:Input,scope:string){
+    if(q.asOf<shanghai(dateOf(q.asOf),'23:20')) return
+    const last=one(db,"select updated_at from kv where scope=? and key='dream.last'",scope)
+    if(!last.updated_at||last.updated_at<shanghai(dateOf(q.asOf),'23:20'))
+        runDreamConsolidation(db,{scope,asOf:q.asOf})
+    const base=active(db,q)
+    if(!base.id||base.created_at>q.asOf) return
+    const current=JSON.parse(base.handoff_json).handoff
+    if(typeof current!=='string'||!parseHandoff(current).commitments) return
+    const resolved=new Set<string>()
+    if(scope==='owner'){
+        const cards=rows(db,`select body,due_at,valid_from from memory_cards
+            where scope=? and kind='commitment' and state='active' and resolution_state in ('done','expired')
+            and updated_at<=?`,scope,q.asOf)
+        for(const card of cards){
+            // Bind recurring reminders to the original occurrence, never to the rollover date.
+            const body=anchorHandoffTime(card.body,card.valid_from).trim()
+            if(!body) continue
+            resolved.add(card.due_at!=null&&!/\d{4}-\d\d-\d\d/.test(body)?dateOf(card.due_at)+' '+body:body)
+        }
+    }
+    const next=rolloverHandoff(current,q.asOf,resolved)
+    if(next.changed) publish(db,{...q,target:q.target??(q.threadId==='desktop'?'desktop':'qq-reserved2')},base,base.through_seq,next.handoff)
+}
+function reflectionScope(db:YueDatabase,q:Input){
+    const {scope,desktop}=resolveScope(db,q)
+    if(!desktop&&(scope!=='owner'||!/^qq:private:\d+$/.test(q.threadId))) throw Error('ACCESS_DENIED')
+    return scope
+}
 export async function runDailyReflection(db:YueDatabase,q:Input&{force?:boolean}){
-    const {scope}=resolveScope(db,q),date=dateOf(q.asOf),key='reflection.'+q.threadId+'.'+date
+    const scope=reflectionScope(db,q),date=dateOf(q.asOf),key='reflection.'+q.threadId+'.'+date
     if(!q.force&&q.asOf<shanghai(date,'23:20')) return []
-    if(one(db,'select 1 done from kv where scope=? and key=?',scope,key).done) return []
-    if(!resolveScope(db,q).desktop&&(scope!=='owner'||!/^qq:private:\d+$/.test(q.threadId))) throw Error('ACCESS_DENIED')
+    if(one(db,'select 1 done from kv where scope=? and key=?',scope,key).done){
+        rollover(db,q,scope)
+        return []
+    }
     const qq=q.threadId.startsWith('qq:')
     const outside=qq?[]:rows(db,`select body from messages where scope=? and thread_id=? and occurred_at between ? and ?
         and role='tool'`,scope,q.threadId,shanghai(date),q.asOf).map(m=>String(m.body))
@@ -32,6 +65,7 @@ export async function runDailyReflection(db:YueDatabase,q:Input&{force?:boolean}
         and coalesce(json_extract(metadata_json,'$.failed'),0)=0 order by seq`,scope,q.threadId,shanghai(date),q.asOf)
     const source=qq?ownerConversation(db,q.threadId,shanghai(date),q.asOf):raw
     if(!source.length){
+        rollover(db,q,scope)
         if(!q.force) db.prepare("insert or replace into kv values(?,?,?,1,?)")
             .run(scope,'empty.'+key,JSON.stringify({checkedAt:q.asOf,latestAt:null}),q.asOf)
         return []
@@ -63,6 +97,7 @@ export async function runDailyReflection(db:YueDatabase,q:Input&{force?:boolean}
             const card=one(db,"select body from memory_cards where id=? and state='active'",id)
             if(card.body) addEpisode(db,scope,q.threadId,'reflection',card.body,q.asOf)
         }
+        rollover(db,q,scope)
         return ids
     })
 }
@@ -73,8 +108,9 @@ export async function bootstrapHandoff(db:YueDatabase,q:Input){
         and occurred_at<=? order by occurred_at desc,seq desc limit 100`,scope,q.threadId,q.asOf).reverse()
     const legacy=ownerDesktop(db,q)?rows(db,"select body from episodes where scope=? and kind='legacy_memory' and thread_id is null order by created_at desc limit 10",scope):[]
     const data={archive:q.target==='qq-reserved2'?speechOnly(db,q.threadId,archive,true):archive,legacy,diary:diary(db,q),cards:buildSnapshot(db,q).items}
-    const {handoff}=await ask(db,q,'基于近期原文、日记和活跃卡重新生成叙事交接，返回 JSON 对象，字段 handoff 为字符串。'+JSON.stringify(data))
-    if(!safe(handoff)) throw Error('INVALID_HANDOFF')
+    const {handoff:raw}=await ask(db,q,'基于近期原文、公开随笔和活跃卡重新生成叙事交接，返回 JSON 对象，字段 handoff 为字符串。'+handoffPrompt+'北京时间 '+dateOf(q.asOf)+'。'+JSON.stringify(data))
+    const handoff=normalizeHandoff(raw??'',q.asOf)
+    if(!safe(JSON.stringify(raw))||!safe(handoff)) throw Error('INVALID_HANDOFF')
     return publish(db,q,base,base.through_seq,handoff)
 }
 
@@ -85,14 +121,19 @@ export function resetSummaryRetries(db:YueDatabase){
 }
 export async function scheduledSummary(db:YueDatabase,q:Input,now=Date.now){
     const key='reflection.'+q.threadId+'.'+dateOf(q.asOf),retry=key+'.retry'
-    if(one(db,"select 1 ok from kv where scope='owner' and key=?",key).ok) return true
+    // A manual reflection may precede 23:20, or a timed plan may end after it.
+    function alreadySummarized(){
+        rollover(db,q,reflectionScope(db,q))
+        return true
+    }
+    if(one(db,"select 1 ok from kv where scope='owner' and key=?",key).ok) return alreadySummarized()
     const empty=one(db,"select updated_at from kv where scope='owner' and key=?",'empty.'+key)
     if(empty.updated_at!=null){
         const from=Math.max(shanghai(dateOf(q.asOf)),empty.updated_at+1)
-        if(from>q.asOf) return true
+        if(from>q.asOf) return alreadySummarized()
         const fresh=q.threadId.startsWith('qq:')?ownerConversation(db,q.threadId,from,q.asOf).length:
             one(db,"select 1 ok from messages where scope='owner' and thread_id=? and occurred_at between ? and ? limit 1",q.threadId,from,q.asOf).ok
-        if(!fresh) return true
+        if(!fresh) return alreadySummarized()
     }
     const today=JSON.stringify(dateOf(now()))
     const r=one(db,"select revision,updated_at from kv where scope='owner' and key=? and value_json=?",retry,today)

@@ -23,7 +23,7 @@ function stamp(at:number){
     const d=new Date(at+28800000)
     return isNaN(+d)?'':d.toISOString().slice(5,16).replace('T',' ')
 }
-export function wakeText(at:number,owner:boolean,w:Row,input:string,hits:Row[],diary:string[],upcoming:string[]=[]){
+export function wakeText(at:number,owner:boolean,w:Row,input:string,hits:Row[],diary:string[],upcoming:string[]=[],warmth:string[]=[],crossThread:string[]=[]){
     const hour=new Date(at+28800000).getUTCHours()
     const period=hour<5?'凌晨':hour<9?'早上':hour<12?'上午':hour<14?'中午':hour<18?'下午':'晚上'
     const rules=w.原唤醒提示?.length?w.原唤醒提示:defaults
@@ -38,10 +38,11 @@ export function wakeText(at:number,owner:boolean,w:Row,input:string,hits:Row[],d
         w.沉睡前观察&&'【沉睡前观察】'+w.沉睡前观察,
         block('只读前序（旧桥近期真实对话）',w.只读前序.map((m:Row)=>'['+stamp(m.occurred_at)+'] '+(m.role==='user'?'主人':'玥')+': '+m.body)),
         owner&&block('近期安排',upcoming),
+        owner&&block('另一端近况',crossThread),
         block('近期自己发言',own.map(m=>'['+stamp(m.updated_at??Number(m.time))+'] 玥: '+m.text)),
         w.手写记忆&&'【手写记忆】\n'+w.手写记忆,w.接力&&'【近况交接】\n'+w.接力,
         block('公开日记尾',diary),block('记忆召回',hits.map(h=>(h.timeLabel?'〔'+h.timeLabel+'〕':'')+conversation(h.body,owner))),
-        block('刚才想到的事',w.线索??[]),
+        block('刚才想到的事',[...warmth,...(w.线索??[])]),
         '【时间感】现在是北京时间 '+stamp(at).slice(0,5)+' '+period+(hour%12||12)+'点'+stamp(at).slice(-2)+'分'+(w.距上条来信毫秒!=null?'，距上条来信约 '+Math.round(w.距上条来信毫秒/1000)+' 秒':'')+(owner?'（仅作参考，聊天别刻意报时或催促）':''),
         quote,'闲聊停顿用换行、空格或…，句末不要挂「。」。需要旧消息编号时可先查 qq_get_recent_messages 或 qq_get_unread_messages。',
         owner&&w.reason==='message'&&'摘要和卡片只是索引，问到原话、细节或某天聊了什么时，用 memory_search 或 memory_timeline 定位，再用 memory_expand(id) 翻看原话，别猜。',

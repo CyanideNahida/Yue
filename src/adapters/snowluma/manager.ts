@@ -1,3 +1,4 @@
+import {ownerMoments} from '../../memory/salience.js'
 import {mentionedCommitmentIds,markCommitmentState} from '../../memory/prospective.js'
 import {shanghai} from '../../domain/time.js'
 import {dateOf} from '../../compression/guard.js'
@@ -56,13 +57,8 @@ export function turnProblem(error:unknown){
     }
 }
 export function recentOwnerMoments(db:YueDatabase,now:number){
-    return rows(db,`select substr(body,1,160) body from memory_cards
-        where scope='owner' and state='active' and kind in ('event','feeling','preference','fact','other')
-        and created_at between ? and ? and (valid_from is null or valid_from<=?)
-        and (valid_to is null or valid_to>?) and (event_at is null or event_at<=?)
-        and resolution_state='open'
-        order by due_at is null desc,created_at desc,id limit 2`,
-        now-7*86400000,now,now,now,now).map(row=>'最近聊过：'+row.body)
+    return ownerMoments(db,'owner',now,false).map(row=>
+        (row.warm?'共同余温：':'最近聊过：')+Array.from(String(row.body)).slice(0,160).join(''))
 }
 
 export function turnStickers(stickers:()=>Row[],started:number,checkDebt?:(text:string)=>string){

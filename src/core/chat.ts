@@ -19,6 +19,7 @@ import {getUsageSummary} from '../gateway/usage.js'
 import type {Models,Message} from '../gateway/providers.js'
 import {compact,compactErrorCode,type CompactInput} from '../compression/compact.js'
 import {executeTool,search} from './tools.js'
+import {applyDirectMemoryCommand} from '../memory/direct-command.js'
 
 function onePredecessor(db:YueDatabase,id:string){
     return db.prepare('select 1 from qq_predecessors where archive=?').get(id)
@@ -66,7 +67,12 @@ export async function runChatTurn(db:YueDatabase,q:ChatInput){
     }
     try{
         q.onTurn?.(turnId)
-        const currentId=append({role:'user',content:wellFormed(q.message)})
+        const body=wellFormed(q.message)
+        const currentId=append({role:'user',content:body})
+        if(!q.diaryCheck&&!q.images?.length&&q.target===(desktop?'desktop':'qq-reserved2')) applyDirectMemoryCommand(db,{
+            scope,threadId:q.threadId,asOf:q.asOf,
+            userMessages:[{id:currentId,body,occurredAt:q.asOf}]
+        })
         if(!desktop){
             const media=batchRows(q.message).flatMap(m=>[...(m.attachments??[]),...(m.forwardIds??[]).map((id:string)=>({kind:'forward',id}))])
             if(media.length) db.prepare('update messages set media_json=? where id=?').run(safeJson(media),currentId)

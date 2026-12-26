@@ -23,7 +23,7 @@ export function normalizeTime(text:string,at:number){
         return w[2]?dateOf(start+'一二三四五六日'.indexOf(w[2].replace('天','日'))*day):dateOf(start)+'至'+dateOf(start+6*day)
     })
 }
-export const factPrompt='facts 为数组，每条含 speaker(user/assistant)、body(逐字摘录同一说话人的完整陈述)、sourceMessageIds(原文 id 数组)、kind(fact/event/preference/commitment/feeling)、topic、subject_key、predicate_key、confidence(0到1)，可选 triggers(最多12个2至16字的具体联想词，只依据原话，不引用工具输出)。不把还没洗澡、刚吃完等短暂状态当作长期 fact，body 要保留主语和具体对象，避免只摘“我已经订好了”。不得提取凭据或修改人格。'
+export const factPrompt='facts 为数组，每条含 speaker(user/assistant)、body(逐字摘录同一说话人的完整陈述)、sourceMessageIds(原文 id 数组)、kind(fact/event/preference/commitment/feeling)、topic、subject_key、predicate_key、confidence(0到1)，可选 salience(milestone/high_warmth/care/routine)，可选 triggers(最多12个2至16字的具体联想词，只依据原话，不引用工具输出)。不把还没洗澡、刚吃完等短暂状态当作长期 fact，body 要保留主语和具体对象，避免只摘“我已经订好了”。不得提取凭据或修改人格。'
 function outsideOnly(f:Row,source:Row[],outside:string[]){
     if(!outside.length) return false
     const speech=source.filter(m=>m.role===f.speaker&&f.sourceMessageIds.includes(m.id)).map(m=>m.body)
@@ -61,7 +61,7 @@ function eventTime(body:string,value:unknown){
         if(typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<8640000000000000) return value
     }catch{ /* Ignore malformed dates. */ }
 }
-export function saveFacts(db:YueDatabase,scope:string,at:number,source:Row[],facts:Row[],outside:string[]=[]){
+export function saveFacts(db:YueDatabase,scope:string,at:number,source:Row[],facts:Row[],outside:string[]=[],pin=false){
     return transaction(db,()=>{
         const ids:string[]=[]
         for(const f of facts){
@@ -97,7 +97,8 @@ export function saveFacts(db:YueDatabase,scope:string,at:number,source:Row[],fac
                 if(mentions && f.speaker==='user') reinforceCard(db,{scope,cardId:same.id,at,reason:'user_remention'})
                 const merged=JSON.stringify(sanitizeTriggers([...JSON.parse(same.triggers_json),...sanitizeTriggers(f.triggers)]))
                 if(merged!==same.triggers_json) db.prepare('update memory_cards set triggers_json=? where id=?').run(merged,same.id)
-                if(mentions||merged!==same.triggers_json){
+                if(pin) db.prepare("update memory_cards set pinned=1,importance_tier='core',ttl_kind='permanent',updated_at=? where id=?").run(at,same.id)
+                if(pin||mentions||merged!==same.triggers_json){
                     db.prepare(`update memory_cards set mention_count=mention_count+?,last_mention_at=?,
                         updated_at=max(updated_at,?),confidence=max(confidence,?) where id=?`).run(mentions,at,at,confidence,same.id)
                     refreshCardDocument(db,scope,same.id)
@@ -119,7 +120,7 @@ export function saveFacts(db:YueDatabase,scope:string,at:number,source:Row[],fac
             }
             if(old.kind==='persona'||old.body===body||one(db,`select c.id from memory_cards c join card_evidence e on e.card_id=c.id
                 where c.scope=? and c.body=? and (e.message_id=? or e.legacy_ref=?)`,scope,body,m.id,m.id).id) continue
-            const card={subjectKey:subject,triggers:sanitizeTriggers(f.triggers),validFrom:m.occurred_at,eventAt,id:randomUUID(),scope,createdAt:at,kind:f.kind??'fact',body,topic:typeof f.topic==='string'?f.topic:''}
+            const card={pinned:pin,salience:f.salience,ttlKind:f.ttlKind,subjectKey:subject,triggers:sanitizeTriggers(f.triggers),validFrom:m.occurred_at,eventAt,id:randomUUID(),scope,createdAt:at,kind:f.kind??'fact',body,topic:typeof f.topic==='string'?f.topic:''}
             const effectiveAt=m.occurred_at>(old.valid_from??-Infinity)?m.occurred_at:at
             const replace=keyed && confidence>=.85 && effectiveAt>(old.valid_from??-Infinity) && m.occurred_at<=at
             if(replace){

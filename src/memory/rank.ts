@@ -1,3 +1,4 @@
+import {afterglowBonus} from './salience.js'
 import type { Row } from '../domain/types.js'
 import { retentionProfile, type RetentionOptions } from './retention.js'
 
@@ -8,6 +9,7 @@ export function factors(r:Row,now:number,options:RetentionOptions|number={}){
     }
     const profile=retentionProfile(r,now,typeof options==='number'?{halfLifeDays:options}:options)
     return {
+        afterglow:afterglowBonus(r,now),
         recency:profile.retention,
         multiplier:profile.multiplier,
         tierBonus:profile.tier==='core' ? .06 : 0,
@@ -19,7 +21,7 @@ export function factors(r:Row,now:number,options:RetentionOptions|number={}){
 export function rank(r:Row,now:number,relevance:number,temporal:number,options:RetentionOptions|number={}){
     const f=factors(r,now,options)
     const score=.42*relevance+.16*f.importance+.12*temporal+.1*f.quality+.08*f.recency+.07*f.frequency+.05*f.ongoing
-    return (score+f.tierBonus)*f.multiplier*(r.kind==='legacy_memory' ? .65 : 1)
+    return (score+f.tierBonus+f.afterglow)*f.multiplier*(r.kind==='legacy_memory' ? .65 : 1)
 }
 
 export function rrf(ranks: number[]) { return ranks.reduce((s, n) => s + 1 / (60 + n), 0); }

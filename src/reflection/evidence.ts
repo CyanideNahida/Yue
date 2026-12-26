@@ -1,3 +1,4 @@
+import {safe} from '../domain/safe-memory.js'
 import {shanghai} from '../domain/time.js'
 import {dateOf} from '../compression/guard.js'
 import {batchRows} from '../context/wake.js'
@@ -91,4 +92,23 @@ function readDay(db:YueDatabase,id:string,from:number,until:number,eligible:(m:R
         selected.push({id:m.id,role:m.role,body,occurred_at:m.occurred_at})
     }
     return selected
+}
+
+export function speechLines(m:Row,strict=false):Row[]{
+    let parts:Row[]=[{text:m.body}]
+    try{
+        const parsed=JSON.parse(m.body)
+        if(Array.isArray(parsed)) parts=parsed
+        else if(parsed&&typeof parsed==='object') return []
+    }catch{/* Plain QQ text. */}
+    if(strict&&parts.some(p=>!p||p.forwardIds?.length||p.attachments?.length||p.media?.length||p.replyQuote||
+        p.attachment||p.forward||p.forwarded||p.forwardId||p.tool_calls||p.private||p.type==='tool'||
+        ['assistant','system','tool','other'].includes(p.speaker))) return []
+    return parts.flatMap(p=>{
+        if(typeof p?.text!=='string'||p.forward||p.forwarded||p.forwardId||p.tool_calls||p.private||
+            (p.role&&p.role!=='user')||(p.type&&!['text','message'].includes(p.type))) return []
+        if(/(?:\[|【)?(?:合并转发|转发消息|转发记录|转发内容|工具返回|工具结果|工具输出|私密日记)|^(?:转发|tool|system|工具)[:：]|\[(?:转发|工具|附件|表情|QQ表情|face|emoji)/i.test(p.text.trim())) return []
+        if(strict&&(!safe(p.text)||directSpeech(p.text)!==p.text.trim()||/[\r\n]/.test(p.text.trim()))) return []
+        return directSpeech(p.text).split('\n').filter(s=>safe(s)&&/[\p{L}\p{N}]/u.test(s)).map(body=>({...m,body}))
+    })
 }

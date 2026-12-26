@@ -17,6 +17,8 @@ export function isSearchEligible(kind:Kind){
     return projections[kind]()+" AND scope IN (SELECT id FROM scopes WHERE kind IN ('owner','group','public'))"
 }
 export function removeSearchDocument(db:YueDatabase,scope:string,kind:Kind,id:string){
+    if(scope!=='private_diary'&&db.prepare("select 1 from scopes where id=? and kind!='private_diary'").get(scope))
+        db.prepare('delete from memory_vectors where scope=? and kind=? and target_id=?').run(scope,kind,id)
     // DELETE triggers FTS cleanup and cascades to fallback_terms.
     db.prepare('delete from search_docs where scope=? and kind=? and target_id=?').run(scope,kind,id)
 }

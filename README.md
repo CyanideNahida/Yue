@@ -9,7 +9,7 @@
     <img src="https://img.shields.io/badge/Storage-node%3Asqlite%20(FTS5%20%2B%20Fallback)-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite" />
     <img src="https://img.shields.io/badge/Runtime%20Deps-0-brightgreen?style=flat-square" alt="Zero Runtime Dependencies" />
     <img src="https://img.shields.io/badge/Hard%20Eval-140%2F140%20(0%25%20FPR)-0ea5e9?style=flat-square" alt="Hard Eval 140/140" />
-    <img src="https://img.shields.io/badge/Tests-409%2F409-10b981?style=flat-square" alt="Tests 409/409" />
+    <img src="https://img.shields.io/badge/Tests-444%2F444-10b981?style=flat-square" alt="Tests 444/444" />
     <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
   </p>
 </div>
@@ -65,7 +65,7 @@ flowchart TB
     CTX <-->|"按需只读钻取"| L2
 ```
 
-### 六大记忆机制拆解
+### 七大记忆机制拆解
 
 1. **L2 原始档案与三件套只读钻取（`src/memory/drilldown.ts`）**
    - `catalog_search`：在记忆卡、阶段摘要和对话目录中快速定位线索。
@@ -94,6 +94,12 @@ flowchart TB
    - **防断电死锁**：先执行 `VACUUM INTO` + 整库哈希校验备份，再插入压缩任务；异常断电后重启自动回收孤儿任务（`INTERRUPTED_RECOVERY`）。
    - **快而省**：三步流水线（提取事实 → 撰写摘要与交接 → 复核补漏）共用前段原文缓存会话与非深度思考模式，配合 SSE 流式防断连、180s 单步超时、15 分钟失败冷却和自动备份留存（最多保留最新 5 份，不动手动备份）。
    - 真实长对话实测（113 轮 / 113k Token）：**36 秒完成全部三步**（第 2/3 步前缀缓存命中 **87% / 95%**），上下文直接从 `113.5k` 瘦身至 `40.4k`（-64.4%）。
+
+7. **Phase II 二代体温与代谢引擎（`v0.6.0` 新增）**
+   - **三栏双时态交接（`src/memory/handoff.ts`）**：将 L0 近况交接拆为 `【长期默契】`、`【共同余温】`、`【待续约定】` 三栏，约定强制锚定 `YYYY-MM-DD` 北京日期，每晚 `23:20` 自动结转过期约定至共同余温（白天聊天 0 前缀变动）。
+   - **情感显著性与 72h 共同余温（`src/memory/salience.ts`）**：区分 `milestone / high_warmth / care / routine` 四档情感权重与三档 TTL，72 小时内的高情感共同经历自动获得余温排序增益与回味召回。
+   - **睡眠期记忆巩固与直通指令（`src/reflection/dream.ts`, `src/memory/direct-command.ts`）**：夜间零 LLM 开销自动完成临时状态 TTL 降级、强化续期与同键碎片合并（100% 保留原始 `card_evidence` 指针链）；对话中说「记住…」或「把…忘掉」即时生效且保留 L2 原始记录。
+   - **确定性去工具壳投影 & 本地 Int8 向量缓存 & 跨端同脑（`src/context/history-projection.ts`, `src/memory/embedder.ts`, `src/context/cross-thread.ts`）**：已完成历史轮次在重放时自动精简工具冗余状态（实测节省 **~83.6%** 历史 Token 且前缀逐字节 0 漂移）；内置可选的 SQLite `Int8` 量化向量缓存表（热查询仅需嵌入 1 条 query）；桌面端与 QQ 私聊切换时通过动态尾部无缝同步另一端最新近况。
 
 ---
 
@@ -126,7 +132,7 @@ Yue 内置了 140 题对抗评测集（`eval:hard`）、强制无 FTS5 降级评
 | 10,000 规模 · 1-Hop 实体联想附加 P95 | **0.51 ms** |
 | 365 天混入 3,000 / 5,000 条闲聊 · 核心记忆 Top-3 命中 | **20 / 20 (100%)** |
 | 100 轮连续对话 · 冻结前缀稳定率 / 漂移次数 | **100% / 0 次** |
-| 单元测试 & 集成回归 | **409 / 409 PASS** |
+| 单元测试 & 集成回归 | **444 / 444 PASS** |
 
 完整分阶段演进数据见 [记忆基准记录](docs/MEMORY-BENCHMARK-BASELINE.md) 与 [YueMemoryProgram 设计文档](docs/YueMemoryProgram.md)。
 
@@ -159,7 +165,7 @@ npm install
 npm run check
 ```
 
-`npm run check` 会依次执行 TypeScript 类型检查、构建、409 项单测与集成测试、合成记忆评测以及无 FTS5 降级评测。
+`npm run check` 会依次执行 TypeScript 类型检查、构建、444 项单测与集成测试、合成记忆评测以及无 FTS5 降级评测。
 
 ### 2. 单独跑记忆基准测试
 
@@ -215,7 +221,7 @@ src/
 ├── adapters/       # 可选 OneBot v11 (SnowLuma) 渠道适配与 7 重防双发互锁
 └── eval/           # 140 题对抗基准、规模/抗噪/冻结前缀离线评测框架
 docs/               # 记忆架构演进计划、基准数据与桌面/渠道文档
-tests/              # 409 项单元测试与端到端回归测试
+tests/              # 444 项单元测试与端到端回归测试
 ```
 
 ---

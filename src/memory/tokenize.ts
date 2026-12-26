@@ -2,7 +2,7 @@ const segmenter = new Intl.Segmenter('zh-CN', { granularity: 'word' });
 export const tokenizerVersion = 2;
 const unique = (a: string[]) => [...new Set(a)];
 
-const folded:Record<string,string>={}
+const folded:Record<string,string>={嚨:'咙',腸:'肠',媽:'妈',調:'调',經:'经',瀉:'泻',鮮:'鲜',覺:'觉',脹:'胀'}
 Array.from('還記過嗎麼時會說話裡個與後來歡愛貓龍書臺灣風車學習見約點開關門電腦體實東週歲號樂園櫻蘋藍綠紅黃雲島廣場長劉陳張買飲計畫').forEach((c,i)=>{
     folded[c]='还记过吗么时会说话里个与后来欢爱猫龙书台湾风车学习见约点开关门电脑体实东周岁号乐园樱苹蓝绿红黄云岛广场长刘陈张买饮计划'[i]!
 })

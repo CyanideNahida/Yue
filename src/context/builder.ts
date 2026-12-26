@@ -3,11 +3,14 @@ import {calibrateContextTokens} from './calibration.js'
 import {boundedHistory} from '../compression/rollup.js'
 import {ruleView} from '../domain/rules.js'
 import {recordRecall,visibility,reasons,type RecallDetail} from './visibility.js'
+import {ownerMoments,warmRetrospective} from '../memory/salience.js'
 import {relativeTime} from '../memory/relative-time.js'
 import {getUpcomingCommitments} from '../memory/prospective.js'
 import {recallWithTrace} from '../memory/recall.js'
 import {redact} from '../domain/sensitive.js'
+import {crossThreadPulse} from './cross-thread.js'
 import {batchRows,conversation,wakeText} from './wake.js'
+import {projectCompletedTurn} from './history-projection.js'
 import {randomUUID} from 'node:crypto'
 import {one,rows,type Row,type YueDatabase} from '../domain/types.js'
 import {resolveScope} from '../domain/policy.js'
@@ -154,11 +157,7 @@ export function buildContext(db:YueDatabase,q:ContextInput){
     for(const item of prefix) item.content=ruleView(item.content,q.model)
     const history=rows(db,'select * from messages where scope=? and thread_id=? and seq>? and id<>? order by seq',scope,q.threadId,base.through_seq,q.currentId??'')
     const turns=completeTurns(history)
-    const appended:Message[]=turns.flat().map(m=>{
-        const meta=JSON.parse(m.metadata_json)
-        return {role:['assistant','tool'].includes(m.role)?m.role:'user',content:!desktop&&m.role==='user'?conversation(m.body,owner):m.body,
-            ...(meta.tool_calls?{tool_calls:meta.tool_calls}:{}),...(meta.tool_call_id?{tool_call_id:meta.tool_call_id}:{})}
-    })
+    const appended=turns.flatMap(turn=>projectCompletedTurn(turn,{desktop,owner}))
     const sources=new Map<string,string>()
     const publicTail=diary(db,q)
     const input=q.input??''
@@ -183,12 +182,27 @@ export function buildContext(db:YueDatabase,q:ContextInput){
     const pending=candidates.filter(c=>!hits.some(h=>h.id===c.id))
     const upcoming=pending.map(c=>
             new Date(c.dueAt+28800000).toISOString().slice(0,16).replace('T',' ')+' '+c.body)
-    const tail=()=>!desktop?wakeText(q.asOf,owner,wake,q.input??'',hits,publicTail,upcoming):JSON.stringify({...wake,近期安排:upcoming.length?upcoming:undefined,北京时间:new Date(q.asOf).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'full',timeStyle:'medium'}),
+    const warmth=owner&&!q.diaryCheck&&!q.wake?.reason?.startsWith('diaryCheck')&&warmRetrospective(query)
+        ?ownerMoments(db,scope,q.asOf,true).filter(c=>!hits.some(h=>h.id===c.id))
+            .map(c=>'共同余温：'+redact(c.body,q.recallSecrets).slice(0,160)):[]
+    const cross=owner&&!q.diaryCheck&&!q.wake?.reason?.startsWith('diaryCheck')
+        ?crossThreadPulse(db,{scope,threadId:q.threadId,asOf:q.asOf,recallSecrets:q.recallSecrets}):[]
+    const tail=()=>!desktop?wakeText(q.asOf,owner,wake,q.input??'',hits,publicTail,upcoming,warmth,cross):JSON.stringify({...wake,另一端近况:cross.length?cross:undefined,共同余温:warmth.length?warmth:undefined,近期安排:upcoming.length?upcoming:undefined,北京时间:new Date(q.asOf).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'full',timeStyle:'medium'}),
         channel:desktop?'desktop':'qq',recall:hits,diary:diary(db,q),input:q.input??''})
     const actual=JSON.parse(read('rules')) as unknown[]
     const current:Message={role:'user',content:tail()}
     const messages:Message[]=[...prefix,...appended,current]
     let tokens=requestTokens(messages,actual,q.model)
+    if(tokens>b.hard&&cross.length){
+        cross.length=0
+        current.content=tail()
+        tokens=requestTokens(messages,actual,q.model)
+    }
+    while(tokens>b.hard&&warmth.length){
+        warmth.pop()
+        current.content=tail()
+        tokens=requestTokens(messages,actual,q.model)
+    }
     while(tokens>b.hard&&upcoming.length){
         upcoming.pop()
         current.content=tail()
@@ -217,7 +231,8 @@ export function buildContext(db:YueDatabase,q:ContextInput){
         uncompressedTurns:turns.length,tokens,fillRate:tokens/b.usable,budget:b,
         compressionAdvice:{soft:tokens>=b.soft,hard:tokens>=b.hard,eligible:turns.length>b.keepRecentTurns}}
     const recalled:({label:string;body:string}&RecallDetail)[]=desktop||!owner?[]:[
-        ...(trace.gate==='query_gate'?[{gate:trace.gate,label:'日常闲聊',body:'只是打个招呼，这次没翻旧记忆。'}]:[]),
+        ...warmth.map(body=>({label:'共同余温',body})),
+        ...(trace.gate==='query_gate'&&!warmth.length?[{gate:trace.gate,label:'日常闲聊',body:'只是打个招呼，这次没翻旧记忆。'}]:[]),
         ...hits.map(h=>{
             const {matchSource,via,terms,rank,evidence}=trace.selected.find(m=>m.id===h.id)!
             return {matchSource,via,terms,rank,evidence,timeLabel:h.timeLabel,label:sources.get(h.id)==='card'?'记忆卡':sources.get(h.id)==='message'?'旧消息':'往事',body:conversation(h.body,true)}

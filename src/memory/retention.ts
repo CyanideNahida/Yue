@@ -53,8 +53,8 @@ export function reinforceCard(db:YueDatabase,{scope,cardId,at,reason}:Reinforcem
             tier='normal'
             stability=Math.max(45,stability)
         }
-        db.prepare(`update memory_cards set importance_tier=?,stability_days=?,last_reinforced_at=?,reinforce_count=?
-            where scope=? and id=?`).run(tier,stability,Math.max(at,card.previous),count,scope,cardId)
+        db.prepare(`update memory_cards set importance_tier=?,ttl_kind=case when ?='core' then 'permanent' else ttl_kind end,stability_days=?,last_reinforced_at=?,reinforce_count=?
+            where scope=? and id=?`).run(tier,tier,stability,Math.max(at,card.previous),count,scope,cardId)
         return true
     })
 }

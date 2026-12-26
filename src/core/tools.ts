@@ -6,7 +6,7 @@ import {resolveScope} from '../domain/policy.js'
 import {hash} from '../domain/identity.js'
 import {indexLive} from '../memory/indexer.js'
 import type {Match} from '../memory/recall.js'
-import {directSpeech} from '../reflection/evidence.js'
+import {speechLines} from '../reflection/evidence.js'
 import {grounded,safe,saveFacts} from '../compression/guard.js'
 
 import {forbidden,forbiddenPhrases} from '../domain/rules.js'
@@ -22,7 +22,7 @@ export const tools=[
     tool('memory_search',{text:string,fromDate:string,toDate:string,kind:{type:'string',enum:['all','card','episode','message']},limit:{type:'integer',minimum:1,maximum:8}},['text']),
     tool('memory_expand',{id:string,radius:{type:'integer',minimum:1,maximum:15},offset:{type:'integer',minimum:0}},['id']),
     tool('memory_timeline',{fromDate:string,toDate:string,limit:{type:'integer',minimum:1,maximum:20}}),
-    tool('card_write',{triggers:{type:'array',items:{type:'string',minLength:2,maxLength:16},maxItems:12},body:string,subject_key:string,predicate_key:string,topic:string},['body']),
+    tool('card_write',{pinned:{type:'boolean'},triggers:{type:'array',items:{type:'string',minLength:2,maxLength:16},maxItems:12},body:string,subject_key:string,predicate_key:string,topic:string},['body']),
     tool('handoff_write',{body:string},['body']),
     tool('diary_read',{book:{type:'string',enum:['owner']},limit:{type:'integer',minimum:1,maximum:20,description:'返回最近几篇公开日记（默认 3 篇，最多 20 篇）'}}),tool('diary_write',{body:string,text:string,book:string,private:{type:'boolean'}})
 ]
@@ -51,20 +51,6 @@ export function addEpisode(db:YueDatabase,scope:string,thread:string|null,kind:s
         .run(id,scope,thread,kind,body,start??at,end??null,at,hash(body),kind==='diary'||kind==='private_diary'?Date.now():null)
     if(kind!=='private_diary') indexLive(db,scope,'episode',id)
     return id
-}
-function speechLines(m:Row):Row[]{
-    let parts:Row[]=[{text:m.body}]
-    try{
-        const parsed=JSON.parse(m.body)
-        if(Array.isArray(parsed)) parts=parsed
-        else if(parsed&&typeof parsed==='object') return []
-    }catch{/* Plain QQ text. */}
-    return parts.flatMap(p=>{
-        if(typeof p?.text!=='string'||p.forward||p.forwarded||p.forwardId||p.tool_calls||p.private||
-            (p.role&&p.role!=='user')||(p.type&&!['text','message'].includes(p.type))) return []
-        if(/(?:\[|【)?(?:合并转发|转发消息|转发记录|转发内容|工具返回|工具结果|工具输出|私密日记)|^(?:转发|tool|system|工具)[:：]|\[(?:转发|工具|附件|表情|QQ表情|face|emoji)/i.test(p.text.trim())) return []
-        return directSpeech(p.text).split('\n').filter(s=>safe(s)&&/[\p{L}\p{N}]/u.test(s)).map(body=>({...m,body}))
-    })
 }
 export function executeTool(db:YueDatabase,q:Access,name:string,a:Row){
     const {scope}=resolveScope(db,q)
@@ -106,11 +92,12 @@ export function executeTool(db:YueDatabase,q:Access,name:string,a:Row){
         const qq=/^qq:private:\d+$/.test(q.threadId)||/^\s*\[\s*\{/.test(recent[0]?.body??'')
         const incoming=qq?rows(db,`select 'in:'||json_array(thread_id,identity) id,'user' role,body,occurred_at
             from qq_incoming where thread_id=? and occurred_at<=? order by occurred_at desc,rowid desc limit 64`,q.threadId,q.asOf):[]
-        const source=qq?[...incoming,...recent].flatMap(speechLines):recent.slice(0,1)
+        const candidates=qq?[...incoming,...recent]:recent.slice(0,1)
+        const source=qq||a.pinned?candidates.flatMap(m=>speechLines(m,a.pinned===true)):candidates
         const fact=(m:Row)=>({...a,speaker:'user',sourceMessageIds:[m.id]})
         const m=source.find(row=>grounded(fact(row),[row]))
         if(!m) throw Error('NO_EVIDENCE')
-        const ids=saveFacts(db,scope,q.asOf,[m],[fact(m)])
+        const ids=saveFacts(db,scope,q.asOf,[m],[fact(m)],[],a.pinned===true)
         if(!ids.length) throw Error('NO_EVIDENCE')
         return ids
     }

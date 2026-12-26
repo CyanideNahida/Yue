@@ -172,7 +172,7 @@ export function candidateQuery(scope:string,desktop:boolean,q:RecallQuery,option
     const now=timestamp(q.asOf),history=q.mode==='historical'
     const sql = `SELECT d.rowid,d.target_id,d.kind category,d.normalized,d.topic_terms,d.trigger_terms,d.words,d.bigrams,
  coalesce(c.kind,e.kind,'message') kind,c.importance,c.confidence,c.mention_count,c.updated_at,c.last_mention_at,c.valid_from,c.valid_to,c.state,
- c.created_at,c.pinned,c.importance_tier,c.stability_days,c.last_reinforced_at,c.reinforce_count,
+ c.created_at,c.salience,c.ttl_kind,c.pinned,c.importance_tier,c.stability_days,c.last_reinforced_at,c.reinforce_count,
  c.event_at,coalesce(c.event_at,c.valid_from,c.created_at,e.started_at,e.created_at,m.occurred_at) time,${ongoingSQL} ongoing
  FROM search_docs d
  LEFT JOIN memory_cards c ON d.kind='card' AND c.scope=d.scope AND c.id=d.target_id
