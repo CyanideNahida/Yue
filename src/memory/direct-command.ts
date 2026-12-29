@@ -35,7 +35,15 @@ export function applyDirectMemoryCommand(db:YueDatabase,{scope,threadId,asOf,use
     for(const m of userMessages){
         if(m.occurredAt>asOf||!safe(m.body)||!/(记住|记一下|记好|忘|删掉记忆|别再记|别提)/.test(m.body)) continue
         if(thread.channel==='desktop'&&/^\s*\[/.test(m.body)) continue
-        if(!one(db,`select id from messages where id=? and scope=? and thread_id=? and role='user'
+        const incoming=m.id.startsWith('in:')
+        if(incoming){
+            if(scope!=='owner'||thread.channel!=='qq'||/^\s*\[/.test(m.body)) continue
+            let ref
+            try{ref=JSON.parse(m.id.slice(3))}catch{continue}
+            if(!Array.isArray(ref)||typeof ref[1]!=='string'||m.id!=='in:'+JSON.stringify([threadId,ref[1]])) continue
+            if(!one(db,`select 1 ok from qq_incoming where thread_id=? and identity=? and body=? and occurred_at=?`,
+                threadId,ref[1],m.body,m.occurredAt).ok) continue
+        }else if(!one(db,`select id from messages where id=? and scope=? and thread_id=? and role='user'
             and body=? and occurred_at=? and json_array_length(media_json)=0
             and coalesce(json_extract(metadata_json,'$.failed'),0)=0
             and json_type(metadata_json,'$.tool_calls') is null
@@ -54,7 +62,7 @@ export function applyDirectMemoryCommand(db:YueDatabase,{scope,threadId,asOf,use
                         and normalized_body(body)=? order by pinned desc,created_at desc,id limit 1`,scope,normalizedBody(text))
                     const id=previous.id??randomUUID()
                     if(!previous.id) insertCard(db,{id,scope,kind:'fact',body:text,createdAt:asOf,validFrom:m.occurredAt,pinned:true})
-                    if(!one(db,'select id from card_evidence where card_id=? and message_id=?',id,m.id).id){
+                    if(!one(db,`select id from card_evidence where card_id=? and ${incoming?'legacy_ref':'message_id'}=?`,id,m.id).id){
                         bindEvidence(db,id,m.id)
                         db.prepare('update memory_cards set mention_count=mention_count+1,last_mention_at=? where id=?').run(m.occurredAt,id)
                     }

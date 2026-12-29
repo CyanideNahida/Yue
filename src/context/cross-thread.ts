@@ -4,14 +4,17 @@ import {plain} from '../domain/safe-text.js'
 import {directSpeech} from '../reflection/evidence.js'
 import {batchRows} from './wake.js'
 
-type Input={scope:string;threadId:string;asOf:number;recallSecrets?:readonly string[]|undefined}
+type Input={scope:string;threadId:string;asOf:number;recallSecrets?:readonly string[]|undefined;
+    currentId?:string|undefined;excludeMsgIds?:readonly string[]|undefined}
 type Line={at:number;role:string;text:string}
 function allowed(id:string,channel:string){
-    return channel==='desktop'?id==='desktop':channel==='qq'&&/^qq:private:\d+$/.test(id)
+    return channel==='desktop'?id==='desktop'||id==='desktop:main':channel==='qq'&&/^qq:private:\d+$/.test(id)
 }
 
-function dialogue(db:YueDatabase,{scope,asOf,recallSecrets}:Input,id:string,from:number){
-    const qq=id!=='desktop'
+function dialogue(db:YueDatabase,{scope,threadId,asOf,recallSecrets,currentId,excludeMsgIds}:Input,id:string,from:number){
+    const qq=id.startsWith('qq:')
+    // The triggering message and its receipts are already on disk when the context is built.
+    const excluded=new Set(id===threadId?excludeMsgIds?.flatMap(key=>[key,'msg:'+key]):[])
     const lines:Line[]=[]
     function add(at:number,role:string,body:unknown){
         if(typeof body!=='string'||at<from||at>asOf) return
@@ -19,9 +22,9 @@ function dialogue(db:YueDatabase,{scope,asOf,recallSecrets}:Input,id:string,from
         if(text) lines.push({at,role,text})
     }
     if(qq){
-        for(const m of rows(db,`select body,occurred_at from qq_incoming
+        for(const m of rows(db,`select identity,body,occurred_at from qq_incoming
             where thread_id=? and occurred_at between ? and ? order by occurred_at,rowid`,id,from,asOf))
-            add(m.occurred_at,'user',m.body)
+            if(!excluded.has(m.identity)) add(m.occurred_at,'user',m.body)
         for(const d of rows(db,`select json_extract(payload_json,'$.text') body,coalesce(confirmed_at,updated_at) at_time
             from deliveries where scope=? and thread_id=? and channel='qq' and state='confirmed'
             and action='message' and coalesce(confirmed_at,updated_at) between ? and ? order by at_time,rowid`,scope,id,from,asOf))
@@ -29,18 +32,19 @@ function dialogue(db:YueDatabase,{scope,asOf,recallSecrets}:Input,id:string,from
     }
     // Live QQ batches can replay inbound messages on later wakes. Prefer the original receipt.
     const seen=db.prepare('select 1 from qq_incoming where thread_id=? and identity=?')
-    for(const m of rows(db,`select role,body,occurred_at from messages
+    for(const m of rows(db,`select id,role,body,occurred_at from messages
         where scope=? and thread_id=? and channel=? and occurred_at between ? and ?
         and (role='user' or (channel='desktop' and role='assistant'))
         and coalesce(json_extract(metadata_json,'$.failed'),0)=0
         and json_type(metadata_json,'$.tool_calls') is null order by occurred_at,seq`,
         scope,id,qq?'qq':'desktop',from,asOf)){
+        if(id===threadId&&m.id===currentId) continue
         if(!qq){add(m.occurred_at,m.role,m.body);continue}
         const batch=batchRows(m.body)
         if(!batch.length&&!/^\s*[[{]/.test(m.body)) add(m.occurred_at,'user',m.body)
         for(const item of batch){
             if(item.private||item.forwarded||item.tool_calls||['assistant','system','tool','other'].includes(item.speaker)||
-                seen.get(id,'msg:'+item.msgId)) continue
+                excluded.has('msg:'+item.msgId)||seen.get(id,'msg:'+item.msgId)) continue
             add(Number.isSafeInteger(item.receivedAt)?item.receivedAt:m.occurred_at,'user',item.text)
         }
     }

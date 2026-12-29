@@ -1,5 +1,5 @@
 import {entityNeighbors} from './entities.js'
-import {tokenize} from './tokenize.js'
+import {normalizedBody,stopWords,tokenize} from './tokenize.js'
 import {scheduleWindow,withoutRelativeDate} from './prospective.js'
 import {matchingTrigger} from './triggers.js'
 import { rows, type MemoryHit, type RecallQuery, type Row, type YueDatabase } from '../domain/types.js';
@@ -26,6 +26,9 @@ export type RecallOptions={
 export type Omission='already_visible'|'repeat_cooldown'|'duplicate'|'weak'|'quota'|'budget'
 export type Match=MemoryHit & {matchSource:'body'|'trigger'|'vector'|'hybrid'|'entity';via?:string;evidence:number;rank:number;terms:string[];time:number}
 export type Omitted={id:string;reason:Omission;terms:string[]}
+const discourseFillers=new Set(('其实 有点 有点儿 等下 等会 等会儿 不好意思 抱歉 不过 然后 就是 反正 大概 可能 应该 '+
+    '好像 感觉 确实 真的 没事 算了 随便 可以 行吧 好的').split(' '))
+const fillerPattern=new RegExp([...discourseFillers].sort((a,b)=>b.length-a.length).join('|'),'gu')
 export function recall(db:YueDatabase,q:RecallQuery,options:RecallOptions={}):MemoryHit[]{
     return recallWithTrace(db,q,options).selected
 }
@@ -85,8 +88,13 @@ export function recallWithTrace(db:YueDatabase,q:RecallQuery,options:RecallOptio
     if (!win && start !== null)
         add(rows(db, sql + filter + ' AND time>=? AND time<? ORDER BY time,d.target_id LIMIT 200', ...params, start, end), 'date');
     const peak = Math.max(0.00001, ...Array.from(pool.values(), x => rrf(x.ranks)));
-    const candidates:{hit:Match;stable:boolean;grams:Set<string>}[]=[]
+    const candidates:{hit:Match;stable:boolean;grams:Set<string>;topic:string;kind:string}[]=[]
     const grams=intent.bigrams.length?intent.bigrams:intent.unigrams
+    // Drop phrases before segmentation so fragments such as 好意 in 不好意思
+    // cannot earn a rare-word bonus. Keep the original coverage denominator.
+    const stripped=t.normalized.replace(fillerPattern,' ')
+    const lexical=stripped===t.normalized?intent:tokenize(stripped.replace(/\d{4}-\d\d-\d\d/g,' ').replace(stopWords,' '))
+    const evidenceGrams=intent.bigrams.length?lexical.bigrams:lexical.unigrams
     const hide=sensitive(q.text)||/\b[a-f0-9]{8}-[a-f0-9-]{27}\b/i.test(q.text)
     for(const {row:r,ranks,reasons} of pool.values()){
         if(r.target_id===options.currentId||(!desktop&&r.kind==='diary')) continue
@@ -95,10 +103,10 @@ export function recallWithTrace(db:YueDatabase,q:RecallQuery,options:RecallOptio
         if(content&&r.category==='card'&&['commitment','event'].includes(r.kind)&&
             !(content.bigrams.length?content.bigrams:content.unigrams).some(g=>corpus.includes(g)||r.trigger_terms?.includes(g))) continue
         const date=!!win||start!==null&&r.time!=null&&r.time>=start&&r.time<end!
-        const exact=!!intent.normalized.trim()&&corpus.includes(t.normalized)
-        const matches=grams.filter(x=>corpus.includes(x))
+        const exact=!!lexical.unigrams.length&&corpus.includes(t.normalized)
+        const matches=evidenceGrams.filter(x=>corpus.includes(x))
         const topics=new Set<string>(r.topic_terms.split(' '))
-        const words=intent.words.filter(w=>w.length>1&&corpus.includes(w))
+        const words=lexical.words.filter(w=>w.length>1&&corpus.includes(w))
         const terms:string[]=win&&!hide?[new Date(win.start+28800000).toISOString().slice(0,10)]:[]
         if(!hide) for(const term of [...(date?dates:[]),...words,...matches]){
             if(term.length<=16&&!terms.some(w=>w.includes(term))) terms.push(term)
@@ -106,15 +114,15 @@ export function recallWithTrace(db:YueDatabase,q:RecallQuery,options:RecallOptio
         }
         const omit=(reason:Omission)=>omitted.push({id:r.target_id,reason,terms})
         const coverage=matches.length/Math.max(1,grams.length)
-        const rare=[...words,...matches].some(w=>(idf.get(w)??0)>=3.5&&/^\p{L}+$/u.test(w))
+        const rare=[...words,...matches].some(w=>!discourseFillers.has(w)&&w!=='一起'&&(idf.get(w)??0)>=3.5&&/^\p{L}+$/u.test(w))
         const topic=words.some(w=>topics.has(w))
         const strength=Math.max(0,...matches.map(w=>idf.get(w)??0),...words.map(w=>idf.get(w)??0))
         // Evidence is independent of age, retrieval order and card popularity.
         const dateOnly=!!win||date&&(!grams.length||intent.normalized==='到')
-        const planMatch=anchor!==residual&&/^[一-龥]{2,8}$/.test(anchor)&&r.category==='card'&&r.normalized.includes(anchor)
+        const planMatch=anchor!==residual&&!discourseFillers.has(anchor)&&/^[一-龥]{2,8}$/.test(anchor)&&r.category==='card'&&r.normalized.includes(anchor)
         const bodyEvidence=exact||dateOnly?1:planMatch ? .75 : Math.max(rare?0.56:0,topic?0.64:0,
             intent.bigrams.length?coverage*(topic?1:0.8+Math.min(.16,strength*.04)):0)
-        const cue=bodyEvidence<.5?matchingTrigger(r.trigger_terms,intent):undefined
+        const cue=bodyEvidence<.5?matchingTrigger(r.trigger_terms,lexical):undefined
         const evidence=cue ? .62+Math.min(.1,(idf.get(cue)??0)*.025):bodyEvidence
         if(cue&&!hide) terms.splice(0,terms.length,cue)
         if((start!==null&&!date)||evidence<.5){
@@ -129,6 +137,7 @@ export function recallWithTrace(db:YueDatabase,q:RecallQuery,options:RecallOptio
         const hit:Match={matchSource:cue?'trigger':'body',id:r.target_id,kind:r.category,score,rank:score,evidence,terms,time:r.time,
             evidenceIds:[r.target_id],validFrom:r.valid_from??r.time,validTo:r.valid_to,historical:history,reasons}
         candidates.push({hit,stable:r.category==='card'&&['fact','preference'].includes(r.kind),
+            kind:r.kind,topic:r.category==='card'&&r.topic?normalizedBody(r.topic).replace(/[\p{P}\s]/gu,''):'',
             grams:new Set(win?[r.normalized]:(r.bigrams||r.normalized).split(' '))})
     }
     const priority=(m:Match)=>Number(m.matchSource==='trigger')
@@ -136,10 +145,11 @@ export function recallWithTrace(db:YueDatabase,q:RecallQuery,options:RecallOptio
     const unique:typeof candidates=[]
     for(const c of candidates){
         if(unique.some(u=>{
-            if(Math.min(u.grams.size,c.grams.size)<.8*Math.max(u.grams.size,c.grams.size)) return false
+            const threshold=c.topic&&c.topic===u.topic&&c.kind===u.kind?.65:.8
+            if(Math.min(u.grams.size,c.grams.size)<threshold*Math.max(u.grams.size,c.grams.size)) return false
             let common=0
             for(const g of c.grams) if(u.grams.has(g)) common++
-            return common>=.8*(c.grams.size+u.grams.size-common)
+            return common>=threshold*(c.grams.size+u.grams.size-common)
         })) omitted.push({id:c.hit.id,terms:c.hit.terms,reason:'duplicate'})
         else unique.push(c)
     }
@@ -171,7 +181,7 @@ export function recallWithTrace(db:YueDatabase,q:RecallQuery,options:RecallOptio
 export function candidateQuery(scope:string,desktop:boolean,q:RecallQuery,options:RecallOptions){
     const now=timestamp(q.asOf),history=q.mode==='historical'
     const sql = `SELECT d.rowid,d.target_id,d.kind category,d.normalized,d.topic_terms,d.trigger_terms,d.words,d.bigrams,
- coalesce(c.kind,e.kind,'message') kind,c.importance,c.confidence,c.mention_count,c.updated_at,c.last_mention_at,c.valid_from,c.valid_to,c.state,
+ coalesce(c.kind,e.kind,'message') kind,c.topic,c.importance,c.confidence,c.mention_count,c.updated_at,c.last_mention_at,c.valid_from,c.valid_to,c.state,
  c.created_at,c.salience,c.ttl_kind,c.pinned,c.importance_tier,c.stability_days,c.last_reinforced_at,c.reinforce_count,
  c.event_at,coalesce(c.event_at,c.valid_from,c.created_at,e.started_at,e.created_at,m.occurred_at) time,${ongoingSQL} ongoing
  FROM search_docs d
@@ -182,7 +192,7 @@ export function candidateQuery(scope:string,desktop:boolean,q:RecallQuery,option
  (c.id IS NOT NULL AND (c.state='active' OR (? AND c.state='superseded' AND c.valid_to IS NOT NULL))
  AND (c.kind NOT IN ('event','commitment') OR c.resolution_state='open')
  AND (c.valid_from IS NULL OR c.valid_from<=?) AND (c.valid_to IS NULL OR c.valid_to>?))
- OR (m.role IN ('user','assistant') AND m.thread_id=? AND m.occurred_at<=?)
+ OR (m.thread_id=? AND m.occurred_at<=? AND (m.role='user' OR (m.role='assistant' AND (m.channel!='qq' OR m.turn_id IS NULL))))
  OR (e.kind!='private_diary' AND (e.started_at IS NULL OR e.started_at<=?) AND
  (e.thread_id=? OR (e.thread_id IS NULL AND ? AND e.kind!='handoff')))) `;
     const params = [scope, +history, now, now, q.threadId, now, now, q.threadId, +desktop];

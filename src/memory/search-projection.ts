@@ -9,7 +9,10 @@ export const projectCard = () => `SELECT c.scope,'card' kind,c.id,c.triggers_jso
     (select json_extract(raw_json,'$.topicRaw') from source_records r join source_links l on r.id=l.record_id
     where l.target_kind='memory_cards' and l.target_id=c.id limit 1),'') topic
     FROM memory_cards c WHERE state IN ('active','superseded')`
-export const projectMessage = () => "SELECT scope,'message' kind,id,null triggers_json,body,'' topic FROM messages WHERE role IN ('user','assistant')"
+// Live QQ assistant rows summarize a turn internally. Only legacy QQ assistant
+// messages represent sent speech. Keep the OR grouped for appended scope/id filters.
+export const searchableMessage = "(role='user' OR (role='assistant' AND (channel!='qq' OR turn_id IS NULL)))"
+export const projectMessage = () => "SELECT scope,'message' kind,id,null triggers_json,body,'' topic FROM messages WHERE "+searchableMessage
 export const projectEpisode = () => "SELECT scope,'episode' kind,id,null triggers_json,body,'' topic FROM episodes WHERE kind!='private_diary'"
 const projections={card:projectCard,message:projectMessage,episode:projectEpisode}
 export type Kind=keyof typeof projections

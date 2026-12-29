@@ -186,7 +186,7 @@ test('M9 周日 22:00、23:00 双日记、23:20 反思同日运行，单次提�
     await Promise.all([maintenance.tick(),maintenance.tick()])
     assert.equal(one(db,"select count(*) n from memory_cards where scope='owner'").n,5)
     assert.equal(one(db,'select count(*) n from card_evidence').n,5)
-    assert.equal(buildContext(db,options()).view.handoff,weekly().handoff)
+    assert.match(buildContext(db,options()).view.handoff,/【长期默契】[\s\S]*【共同余温】\n周末去游泳，带上水彩笔。[\s\S]*【待续约定】/)
     assert.match(one(db,"select body from memory_cards where topic='主题0'").body,/2026-12-20去爬山/)
     assert.doesNotMatch(JSON.stringify(provider.calls),/独白|另一个会话|不要索引附件|转发消息|表情包|不在本周/)
     assert.equal(provider.calls.length,1)

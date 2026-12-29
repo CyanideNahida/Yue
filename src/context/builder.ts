@@ -186,7 +186,8 @@ export function buildContext(db:YueDatabase,q:ContextInput){
         ?ownerMoments(db,scope,q.asOf,true).filter(c=>!hits.some(h=>h.id===c.id))
             .map(c=>'共同余温：'+redact(c.body,q.recallSecrets).slice(0,160)):[]
     const cross=owner&&!q.diaryCheck&&!q.wake?.reason?.startsWith('diaryCheck')
-        ?crossThreadPulse(db,{scope,threadId:q.threadId,asOf:q.asOf,recallSecrets:q.recallSecrets}):[]
+        ?crossThreadPulse(db,{scope,threadId:q.threadId,asOf:q.asOf,recallSecrets:q.recallSecrets,
+            currentId:q.currentId,excludeMsgIds:desktop?undefined:batchRows(q.input??'').map(m=>m.msgId)}):[]
     const tail=()=>!desktop?wakeText(q.asOf,owner,wake,q.input??'',hits,publicTail,upcoming,warmth,cross):JSON.stringify({...wake,另一端近况:cross.length?cross:undefined,共同余温:warmth.length?warmth:undefined,近期安排:upcoming.length?upcoming:undefined,北京时间:new Date(q.asOf).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'full',timeStyle:'medium'}),
         channel:desktop?'desktop':'qq',recall:hits,diary:diary(db,q),input:q.input??''})
     const actual=JSON.parse(read('rules')) as unknown[]

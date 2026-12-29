@@ -41,7 +41,7 @@ test('reflection once after 23:20, at most three, no delivery, bootstrap exclude
     executeTool(db,{...opts,diaryCheck:true},'diary_write',{private:true,body:'私密段落'})
     await bootstrapHandoff(db,opts)
     assert.doesNotMatch(JSON.stringify(background.calls),/私密段落/)
-    assert.equal(buildContext(db,opts).view.handoff,'刷新')
+    assert.equal(buildContext(db,opts).view.handoff,'【长期默契】\n【共同余温】\n刷新\n【待续约定】')
     assert.equal(one(db,"select count(*) n from usage_ledger where purpose='reflection'").n,2)
 })
 test('concurrent writer and over-limit tools fail closed',async t=>{

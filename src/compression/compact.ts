@@ -13,7 +13,7 @@ import {addEpisode} from '../core/tools.js'
 import {request} from '../gateway/client.js'
 import type {Message,Models} from '../gateway/providers.js'
 import {dateOf,factPrompt,grounded,safe,saveFacts} from './guard.js'
-import {handoffPrompt,normalizeHandoff} from '../memory/handoff.js'
+import {handoffPrompt,structuredHandoff} from '../memory/handoff.js'
 
 export type CompactStage={
     phase:'backup'|'extracting'|'summarizing'|'reviewing'|'committing'|'done'|'failed'
@@ -141,11 +141,11 @@ export async function compact(db:YueDatabase,q:CompactInput){
         const summary=await ask(1,'只总结本段新增原文，返回 episode 字符串，并结合原文、活跃事实和旧交接刷新 handoff 字符串。禁止凭据和人设改写。'+handoffPrompt,
             {today:dateOf(q.asOf),facts,active,previous:view.handoff,note})
         if(!safe(summary.episode)||!safe(JSON.stringify(summary.handoff))||
-            !safe(normalizeHandoff(summary.handoff??'',q.asOf))) throw Error('INVALID_SUMMARY')
+            !safe(structuredHandoff(summary.handoff??'',q.asOf,{fallback:view.handoff}))) throw Error('INVALID_SUMMARY')
         const review=await ask(2,'对照原文补齐遗漏的约定、纠正与情绪转折，返回 additions 字符串数组（每项带对应栏名）及 facts 数组。'+handoffPrompt+factPrompt,{summary,facts})
         if(!Array.isArray(review.additions)||!review.additions.every(safe)||!Array.isArray(review.facts)) throw Error('INVALID_REVIEW')
         const episode=[summary.episode,...review.additions].join('\n')
-        const handoff=normalizeHandoff(summary.handoff,q.asOf,review.additions)
+        const handoff=structuredHandoff(summary.handoff??'',q.asOf,{fallback:view.handoff,additions:review.additions})
         if(!safe(handoff)) throw Error('INVALID_REVIEW')
         report({phase:'committing'})
         const result=transaction(db,()=>{

@@ -60,6 +60,9 @@ export function wakeText(at:number,owner:boolean,w:Row,input:string,hits:Row[],d
 const warmOpening='可以一起回味最近开心的片刻，聊聊自己此刻的念头，亲昵地逗逗他，或接着上次没聊完的具体事情问一句。\n如果最近刚问过他上班、吃饭或作息，就换个真正想分享或回味的话题，别连续查岗。'
 
 function guidance(w:Row){
+    return [w.ownerBusy&&'对方正在忙，回复尽量简短，按约提醒就好，别催他回消息。',reasonGuidance(w)].filter(Boolean).join('\n')
+}
+function reasonGuidance(w:Row){
     const reason=String(w.reason??''),key=w.key
     if(reason==='returnFollowup') return '【短暂离开后回来】\n'+w.material+
         '\n有新消息就先回他；上次主动说话他还没回，就安静收尾。否则像一起过日子的伴侣，顺着刚才的话聊一两句。只用对话里真提过的细节，比如说过去洗澡才说“洗完啦”，他提过洗碗才顺口问洗完没。别编场景、天气或家务，遵循禁词和反AI味规则，不连发，不再设回访。'

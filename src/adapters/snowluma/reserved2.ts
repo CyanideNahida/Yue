@@ -44,9 +44,9 @@ export function detectReturnBreak(text:string,recentUserText=""){
     if(farewell.test(text)||closing(text)||/别去|不去|[?？]|[吗么呢][。！!~～]*$/.test(text)) return
     // 只排除对方的动作，保留同一句里玥自己的安排。
     text=text.replace(/你(?:也|先|快|赶紧)?去/g,' ')
-    const answer=/^(?:好[的呀]?|行|嗯)?[，,\s]*(?:我?这就去|那?我去啦?|先去啦|马上回来|一会儿?就回)[。！!~～]*$/.test(text.trim())
+    const answer=/^(?:好[的呀]?|行|嗯)?[，,\s]*(?:我?这就去|那?我去啦?|先去啦|马上回来|一会儿?就回)(?:$|[，,。！!~～\s])/.test(text.trim())
     const context=answer&&!/别去|不要|我(?:先|要)?去|晚安/.test(recentUserText)?recentUserText:''
-    if(/洗澡|吹头发/.test(context)||/我(?:这就)?去洗(?:一下|啦|了)?(?:$|[，。！!~～])|^(?:那我)?快点洗(?:完)?[。！!~～]*$|去洗(?:个)?(?:澡|漱|头)|洗完澡?[找叫回来]你|去吹个?头发|吹完头发[找叫回]你/.test(text))
+    if(/洗澡|吹头发/.test(context)||/我(?:这就)?去洗(?:一下|啦|了)?(?:$|[，。！!~～])|^(?:那我)?快点洗(?:完)?[。！!~～]*$|去洗(?:个)?(?:澡|漱|头)|洗完(?:澡|头)?(?:出来)?[找叫回陪来跟]你|去吹个?头发|吹完头发[找叫回陪]你/.test(text))
         return {min:18,max:32,reason:'刚才说去洗澡，差不多洗完回来接话'}
     if(/吃饭/.test(context)||/去吃个?饭|吃完饭?[找叫回]你|去弄点吃的|洗完碗[找叫回]你/.test(text))
         return {min:22,max:38,reason:'刚才说去吃饭忙活，差不多弄完回来接话'}
@@ -54,7 +54,15 @@ export function detectReturnBreak(text:string,recentUserText=""){
         return {min:15,max:28,reason:'刚才说先去忙一会儿，差不多回来接话'}
 }
 
+const alarmRequest=/叫我|喊我|提醒我|叫起床|[定设]个?闹钟|几点叫|(?:分钟|小时)后(?:[叫喊找]|提醒)|过会儿[叫喊找]|(?:洗完|忙完|回来|等下)[叫找]我/
+export function isAgreedAlarm(userTexts:readonly string[],assistantTexts:readonly string[]){
+    const requested=userTexts.some(text=>text.split(/[，,。！？!?；;\n]/).some(part=>
+        alarmRequest.test(part)&&!/(?:别|不要|不用|无需|不必|不需要)(?!忘)[^，。]*?(?:叫|喊|提醒|找|闹钟)/.test(part)))
+    return requested||assistantTexts.some(t=>!!detectReturnBreak(t,userTexts.at(-1)))
+}
+
 type Room={returnFollowup?:{dueAt:number;reason:string;snippet:string;originSeq:number;createdAt:number}
+    alarmOrigin?:'agreed'|'autonomous';busyUntil?:number
     handoffs?:number;proactiveReserved?:boolean;failureUntil?:number;unansweredProactive?:number;proactiveOptOut?:boolean;acked?:number;retries?:number;covered?:number;held?:number;batchEndSeq?:number;exhausted?:boolean;needsObservation?:boolean;observeAnchor?:number;farewell?:boolean;unansweredAlarms?:number;alarmSeq?:number;lastAlarm?:number;
     lastIn?:number;lastOut?:number;out?:number[];quietUntil?:number;nextCheck?:number;lastCheck?:number;count?:number;date?:number;diary?:number;silent?:number;
     thoughts?:Thought[];pendingThoughts?:{text:string;expiresAt?:number}[]
@@ -121,6 +129,7 @@ export class Reserved2 {
         this.save()
     }
     private returning=new Set<string>()
+    private firingAlarms=new Set<string>()
     private owner(id:string){return id===(this.ownerId??'qq:private:'+qqDefaults.ownerQQ)}
     begin(id:string,reason:string){
         if(reason==='returnFollowup') this.returning.add(id)
@@ -182,7 +191,7 @@ export class Reserved2 {
             return {thread,mode:r.config.mode,unread:r.queue.length,sleepUntil:r.config.sleepUntil}
         })
     }
-    configure(id:string,a:Row,fromInbound=true){
+    configure(id:string,a:Row,fromInbound=true,agreed?:boolean){
         const r=this.room(id)
         const {triggers={},sleepMs,infinite,batchWindowMs,...rest}=a.config??a
         if(!triggers||typeof triggers!=='object'||Array.isArray(triggers)||infinite!==undefined&&typeof infinite!=='boolean') throw Error('INVALID_WAKE')
@@ -219,18 +228,29 @@ export class Reserved2 {
         this.ensureWakeable(id,r)
         if(a.mode==='active') r.until=this.now()+120000
         if(a.sleepUntil!==undefined){
-            if(!fromInbound&&a.sleepUntil) r.alarmSeq=r.next??0
+            if(a.sleepUntil===0) delete r.alarmOrigin
+            else{
+                r.alarmOrigin=(agreed??fromInbound)?'agreed':'autonomous'
+                if(r.alarmOrigin==='autonomous') r.alarmSeq=r.next??0
+            }
             if(!r.queue.length) r.due=0
         }
-        else if(a.mode==='active'){r.config.sleepUntil=0;r.due=r.queue.length?this.now()+(r.batchMs??this.windowMs):0}
+        else if(a.mode==='active'){r.config.sleepUntil=0;delete r.alarmOrigin;r.due=r.queue.length?this.now()+(r.batchMs??this.windowMs):0}
         this.save()
     }
+    isBusy(id:string){return this.now()<(this.room(id).busyUntil??0)}
     receive(id:string,m:Incoming,active:boolean){
         const r=this.room(id),c=r.config
         const keys=[m.msgId&&'id:'+m.msgId,m.sourceKey&&'src:'+m.sourceKey].filter(Boolean)
         if(!keys.length||keys.some(k=>r.seen.includes(k))) return
         r.seen=[...r.seen,...keys].slice(-2048)
         r.lastIn=this.now()
+        if(this.ownerId?this.owner(id):id.startsWith('qq:private:')){
+            if(/忙完了|不忙了|下班了|闲下来了|摸会儿?鱼|没事了/.test(m.text)) delete r.busyUntil
+            else if(/在忙|有点忙|很忙|太忙|忙着呢|在开会|开会呢|在加班|加班呢|先忙了|忙完再说/.test(m.text)&&
+                !/不忙|没忙|忙完(?!再说)|(?:不|没|没有)(?:在|很|太)(?:忙|开会|加班)/.test(m.text))
+                r.busyUntil=r.lastIn+150*minute
+        }
         r.unansweredAlarms=0
         r.handoffs=0
         r.unansweredProactive=0
@@ -371,6 +391,7 @@ export class Reserved2 {
         if(r.config.sleepUntil&&now-r.config.sleepUntil>15*minute){
             if(r.due===r.config.sleepUntil) r.due=0
             r.config.sleepUntil=0
+            delete r.alarmOrigin
             this.save()
         }
         if(!active||!c.enabled||!c.allowPrivate.includes(c.ownerQQ)){
@@ -381,7 +402,7 @@ export class Reserved2 {
         if(r.date!==start){r.date=start;r.count=0}
         const hour=(now-start)/3600000
         const quota=activeQuota(c.maxPerDay,hour)
-        const occupied=busy||!!r.proactiveReserved||!!(r.queue.length&&r.due)
+        const occupied=busy||this.firingAlarms.has(id)||!!r.proactiveReserved||!!(r.queue.length&&r.due)
         // Check only the latest due slot on resume. Keep the 23:15 and
         // 23:45 retries distinct from daily reflection at 23:20.
         const retry=hour>=23.75?45:hour>=23.25?15:0
@@ -393,10 +414,10 @@ export class Reserved2 {
             const missing=missingBooks(this.db,start)
             if(missing.length) return this.autonomous(id,'diaryCheck:'+missing.join('+')+(retry?':retry':''))
         }
-        const quiet=now<(r.quietUntil??0)
+        const quiet=now<(r.quietUntil??0),ownerBusy=this.isBusy(id)
         if(!occupied&&r.config.sleepUntil&&now>=r.config.sleepUntil){
-            const explicit=r.alarmSeq!==(r.next??0)
-            const eligible=!quiet&&!r.proactiveOptOut&&(explicit||(r.unansweredProactive??0)<3&&(r.unansweredAlarms??0)<3&&(r.silent??0)<3&&
+            const explicit=r.alarmOrigin===undefined?r.alarmSeq!==(r.next??0):r.alarmOrigin==='agreed'
+            const eligible=!quiet&&!r.proactiveOptOut&&(explicit||!ownerBusy&&(r.unansweredProactive??0)<3&&(r.unansweredAlarms??0)<3&&(r.silent??0)<3&&
                 now>=(r.failureUntil??0)&&(r.count??0)<quota)
             const readyAt=Math.max((r.lastAlarm??-Infinity)+c.minGapMs,
                 (r.lastCheck??-Infinity)+c.minGapMs*((r.unansweredProactive??0)>=2?3:1))
@@ -407,8 +428,10 @@ export class Reserved2 {
                 return
             }
             r.config.sleepUntil=r.due=0
+            delete r.alarmOrigin
             const allowed=eligible&&(explicit||now>=readyAt)
             if(allowed){
+                this.firingAlarms.add(id)
                 r.alarmSeq=r.next??0
                 r.lastAlarm=now
                 if(!explicit) r.unansweredAlarms=(r.unansweredAlarms??0)+1
@@ -416,6 +439,7 @@ export class Reserved2 {
             }
             this.save()
             if(allowed) return this.autonomous(id,'timeout')
+            if(!explicit&&ownerBusy){note('对方正在忙，暂不打扰');return}
             note(quiet?'闹钟到点，晚安后不打扰':'连续闹钟已达冷却或每日限制')
         }
         const follow=r.returnFollowup
@@ -438,7 +462,7 @@ export class Reserved2 {
             r.nextCheck=now+Math.floor(c.checkIntervalMinMs+this.random()*(c.checkIntervalMaxMs-c.checkIntervalMinMs))
             r.lastIn??=now
             if(first){this.save();return}
-            const idle=now-r.lastIn,min=Math.round(idle/minute),gap=now-(r.lastCheck??-Infinity)
+            const idle=now-r.lastIn,min=Math.round(idle/minute),gap=now-Math.max(r.lastCheck??-Infinity,r.lastAlarm??-Infinity)
             let p=c.probability
             if(r.thoughts?.some(t=>t.category==='pendingThought')) p=Math.min(1,p*1.4)
             if(r.lastOut&&now-r.lastOut<12*minute) p*=.7
@@ -447,7 +471,8 @@ export class Reserved2 {
             if(cold) p=Math.max(p,.7)
             p=Math.min(.95,p+Math.max(0,(min-60)/60)*.12)
             if(hour<7) p*=.15
-            const longWait=hour>=7&&min>=120
+            if(ownerBusy) p*=.25
+            const longWait=!ownerBusy&&hour>=7&&min>=120
             const roll=this.random()
             const stop=quiet?'晚安后不打扰':gap<c.minGapMs*((r.unansweredProactive??0)>=2?3:1)?'冷却中':(r.count??0)>=quota?(quota===c.maxPerDay?'今日已满':'为稍后留一次机会'):
                 occupied?'会话忙':idle<c.idleThresholdMs?'刚聊过':!longWait&&roll>=p?'本次未打扰':''
@@ -515,7 +540,7 @@ export class Reserved2 {
             if(!allowed(id)||busy.has(id)||!r.queue.length||!r.due||r.due>this.now()) continue
             if(!this.wakes.reserve()) return
             r.due=0
-            if(id.startsWith('qq:group:')&&r.config.sleepUntil<=this.now()) r.config.sleepUntil=0
+            if(id.startsWith('qq:group:')&&r.config.sleepUntil<=this.now()){r.config.sleepUntil=0;delete r.alarmOrigin}
             const {messages,readThroughSeq,partial}=this.unread(id)
             r.batchEndSeq=readThroughSeq
             this.begin(id,'message')
@@ -538,6 +563,7 @@ export class Reserved2 {
     }
     settleActive(id:string,reason:string,delivered:number){
         const r=this.room(id)
+        if(reason==='timeout') this.firingAlarms.delete(id)
         if(!r.proactiveReserved||!(reason.startsWith('proactiveCheck')||reason==='timeout')) return
         r.proactiveReserved=false
         if(delivered>0){

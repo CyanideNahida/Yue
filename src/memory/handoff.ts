@@ -1,7 +1,7 @@
 ﻿import {dateOf,normalizeTime,safe} from '../compression/guard.js'
 import {forbidden} from '../domain/rules.js'
 import {clip} from '../domain/safe-text.js'
-import {shanghai} from '../domain/time.js'
+import {day,shanghai} from '../domain/time.js'
 import type {Row} from '../domain/types.js'
 import {parseDueAt,parseRelativeDateWindow} from './prospective.js'
 
@@ -10,7 +10,7 @@ export const handoffPrompt='用第一人称「我」写我和「他」的事，�
 const headings={longTerm:'【长期默契】',afterglow:'【共同余温】',commitments:'【待续约定】'}
 type Slot=keyof typeof headings
 export type Handoff=Record<Slot,string>
-const marker=/(【长期默契】|【共同余温】|【待续约定】|近况\s*[:：]|未完成约定\s*[:：]?)/g
+const marker=/(【长期默契】|【共同余温】|【待续约定】|近况\s*[:：]|(?:当前)?未完成约定)/g
 const promise=/^(?:[-•]\s*)?(?:我答应|我承诺|我说好|我们约好|约好|待续约定)/
 const lines=(text:string)=>text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
 const items=(text:string)=>lines(text.replace(/[；;]/g,'\n'))
@@ -21,10 +21,11 @@ export function parseHandoff(raw:string):Handoff{
     for(const [i,part] of raw.split(marker).entries()){
         if(i%2){
             explicit=part.startsWith('【')
-            section=part===headings.longTerm?'longTerm':part===headings.commitments||part.startsWith('未完成')?'commitments':'afterglow'
+            section=part===headings.longTerm?'longTerm':part===headings.commitments||part.endsWith('未完成约定')?'commitments':'afterglow'
             continue
         }
-        for(const line of lines(i?part.replace(/^\s*[:：]\s*/,''):part)){
+        const separator=!explicit&&section==='commitments'?/^\s*(?:[:：]|是)\s*/:/^\s*[:：]\s*/
+        for(const line of lines(i?part.replace(separator,''):part)){
             const key=!explicit&&promise.test(line)?'commitments':section
             for(const value of key==='commitments'?items(line):[line])
                 slots[key]+=(slots[key]?'\n':'')+value
@@ -63,17 +64,22 @@ function field(value:unknown){
     return Array.isArray(value)&&value.every(v=>typeof v==='string')?value.join('\n'):''
 }
 
-export function normalizeHandoff(raw:string|Row,asOf:number,additions:readonly string[]=[]):string{
+function collectSlots(raw:string|Row,additions:readonly string[]):Handoff{
     const slots=typeof raw==='string'?parseHandoff(raw):{
-        longTerm:field(raw.longTerm??raw.默契),
-        afterglow:field(raw.afterglow??raw.余温),
-        commitments:field(raw.commitments??raw.约定)
+        longTerm:field(raw.longTerm??raw.默契??raw.长期默契),
+        afterglow:field(raw.afterglow??raw.余温??raw.共同余温),
+        commitments:field(raw.commitments??raw.约定??raw.待续约定)
     }
     // Review lines have their own headings. Never inherit the last slot of the summary.
     for(const addition of additions){
         const extra=parseHandoff(addition)
         for(const key of Object.keys(headings) as Slot[]) if(extra[key]) slots[key]+='\n'+extra[key]
     }
+    return slots
+}
+
+export function normalizeHandoff(raw:string|Row,asOf:number,additions:readonly string[]=[]):string{
+    const slots=collectSlots(raw,additions)
     slots.afterglow=anchorHandoffTime(slots.afterglow,asOf)
     slots.commitments=items(slots.commitments).map(line=>{
         const value=anchorHandoffTime(line,asOf)
@@ -85,10 +91,41 @@ export function normalizeHandoff(raw:string|Row,asOf:number,additions:readonly s
     return formatHandoff(slots)
 }
 
+// Keep the legacy normalizer's plain-text contract for readers. Every new
+// revision goes through the structured writer, including its fallback.
+export function structuredHandoff(raw:string|Row,asOf:number,opts?:{fallback?:string;additions?:readonly string[]}):string{
+    function prepare(slots:Handoff){
+        for(const key of Object.keys(headings) as Slot[]){
+            const split=key==='commitments'?items:lines
+            slots[key]=split(slots[key]).filter(safe).map(line=>{
+                const sanitized=line.replace(/^记得/,'别忘了').replace(/[认记挡守]/g,'')
+                if(key==='longTerm') return sanitized
+                const value=anchorHandoffTime(sanitized,asOf)
+                // A weekday in a recollection is in the past week. In a plan
+                // it is the next occurrence. Leave recurring habits intact.
+                return value.replace(/(?<!每)周[一二三四五六日天]/g,cue=>{
+                    const start=parseRelativeDateWindow(cue,asOf)!.start
+                    return dateOf(key==='afterglow'&&start>asOf?start-7*day:start)
+                })
+            }).filter(safe).join('\n')
+        }
+        return slots
+    }
+    const slots=prepare(collectSlots(raw,opts?.additions??[]))
+    if(opts?.fallback&&!slots.longTerm){
+        const previous=prepare(parseHandoff(opts.fallback))
+        if(!slots.afterglow&&!slots.commitments) return formatHandoff(previous)
+        slots.longTerm=previous.longTerm
+    }
+    return formatHandoff(slots)
+}
+
 const datePattern=/\d{4}-\d\d-\d\d/
 export function rolloverHandoff(handoff:string,asOf:number,resolvedBodies:ReadonlySet<string>=new Set()){
-    const slots=parseHandoff(handoff),today=dateOf(asOf)
-    const night=asOf>=shanghai(today,'23:20')
+    const today=dateOf(asOf)
+    if(!handoff.trim()||asOf<shanghai(today,'23:20')) return {handoff,changed:false}
+    const legacy=!Object.values(headings).some(heading=>handoff.includes(heading))
+    const slots=parseHandoff(legacy?structuredHandoff(handoff,asOf):handoff)
     const pending:string[]=[],elapsed:string[]=[]
     const plans=items(slots.commitments)
     for(const line of plans){
@@ -98,14 +135,14 @@ export function rolloverHandoff(handoff:string,asOf:number,resolvedBodies:Readon
         const action=body.replace(/^(?:凌晨|早上|上午|中午|下午|傍晚|晚上|夜里)\s*/,'')
         const resolved=resolvedBodies.has(line)||resolvedBodies.has(body)||resolvedBodies.has(action)
             ||!!date&&resolvedBodies.has(date+' '+action)
-        if(!resolved&&!(date&&due!==undefined&&(date<today||night&&date===today&&due<=asOf))){
+        if(!resolved&&!(date&&due!==undefined&&due<=asOf)){
             pending.push(line)
             continue
         }
         if(!/叫.*起床|叫醒|提醒|闹钟|叫早/.test(body))
             elapsed.push((date??today)+' '+body)
     }
-    if(plans.length===pending.length) return {handoff,changed:false}
+    if(!legacy&&plans.length===pending.length) return {handoff,changed:false}
     const warm=[...elapsed,...lines(slots.afterglow)]
     const stamp=(s:string)=>s.match(datePattern)?.[0]??''
     warm.sort((a,b)=>stamp(b).localeCompare(stamp(a)))

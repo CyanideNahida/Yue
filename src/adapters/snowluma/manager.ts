@@ -21,7 +21,7 @@ import {runChatTurn,type ChatInput} from '../../core/chat.js'
 import {validReceipt,DeliveryOutbox,Rejected,retryDelivery} from '../../delivery/outbox.js'
 import {evaluateCanSend,SlidingWindow,safeText} from '../../delivery/gate.js'
 import {OneBot,OneBotSocket} from './client.js'
-import {Reserved2,type TurnOutcome,permittedTools,type Incoming} from './reserved2.js'
+import {Reserved2,isAgreedAlarm,type TurnOutcome,permittedTools,type Incoming} from './reserved2.js'
 import {parseSegments} from './segments.js'
 import {MediaTurn,SourceCache,findSeen} from './media.js'
 import {WebTurn} from './web.js'
@@ -550,7 +550,7 @@ export class Manager {
             const history=owner?recent(this.db,id).filter(m=>!batch.some(b=>messageIdentity(b)===messageIdentity(m)))
                 .map(m=>({...m,text:redact(m.text,this.secrets())})):[]
             let part=0,deliveryFrozen=false,sendFailures=0,phraseFailures=0,readFailures=0
-            const sent=new Set<string>(),seen=[...batch]
+            const sent=new Set<string>(),seen=[...batch],sentAssistantTexts:string[]=[]
             let latest=batch.at(-1)?.msgId
             const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(900000)])
             handle=randomUUID()
@@ -571,9 +571,10 @@ export class Manager {
             const stickers=()=>choices(this.db,scope)
             const stickerTurn=turnStickers(stickers,started,proactive?
                 text=>this.social.stickerDebt(id,text,stickers().length>0):undefined)
-            const acknowledge=(a:Row,validateOnly=false,mark=false)=>{
+            const acknowledge=(a:Row,validateOnly=false)=>{
                 const floor=this.social.watermark(id)
-                if(mark&&!batch.length&&incorporated<=floor) return {ok:true,throughSeq:floor,note:'当前无未读消息'}
+                if(!batch.length&&incorporated<=floor&&(a.throughSeq===undefined||a.throughSeq===floor))
+                    return {ok:true,throughSeq:floor,note:'当前无未读消息'}
                 const through=a.throughSeq??stepVisibleThroughSeq
                 if(a.throughSeq===null||through>stepVisibleThroughSeq) throw Error('READ_GAP')
                 return this.social.mark(id,through,validateOnly)
@@ -598,7 +599,7 @@ export class Manager {
                     throw new PreflightError('DELIVERY_BLOCKED')
                 if(name==='qq_wait_for_messages') this.social.validateWait(a)
                 if(name==='qq_get_unread_messages') this.social.validateUnread(id,a.limit,a.afterSeq)
-                if(name==='qq_mark_read'||name==='qq_set_wake_config'&&a.throughSeq!==undefined) acknowledge(a,true,name==='qq_mark_read')
+                if(name==='qq_mark_read'||name==='qq_set_wake_config'&&a.throughSeq!==undefined) acknowledge(a,true)
                 if(!/^qq_(send_|reply$|poke$)/.test(name)) return
                 if(diaryCheck||reason!=='message'&&(reason!=='timeout'&&!this.c.proactiveEnabled||this.social.resting(id))) throw new PreflightError('TOOL_UNAVAILABLE')
                 const parts=plan(name,a,seen,stickers,id)
@@ -724,19 +725,23 @@ export class Manager {
                     finally{active.waiting=false}
                     signal.throwIfAborted()
                     firstSeq??=result.messages[0]?.seq
-                    incorporated=Math.max(incorporated,result.readThroughSeq)
+                    // An empty observation can echo the room watermark without delivering any message this turn.
+                    if(result.messages.length) incorporated=Math.max(incorporated,result.readThroughSeq)
                     this.transfer(id,result.messages)
                     external ||= result.messages.some(hasMedia)
                     for(const m of result.messages) if(!seen.some(s=>s.seq===m.seq)){seen.push(m);latest=m.msgId}
                     return name==='qq_wait_for_messages'?stickerTurn.afterWait(result):result
                 }
-                if(name==='qq_mark_read'){const result=acknowledge(a,false,true);acted=true;return result}
+                if(name==='qq_mark_read'){const result=acknowledge(a);acted=true;return result}
                 if(name==='qq_set_wake_config'){
                     const {key,token,throughSeq,...config}=a
-                    this.social.configure(id,config,reason==='message')
-                    if(throughSeq!==undefined) acknowledge(a)
+                    // qq_get_recent_messages also adds history to seen for lookups. It cannot authorize a new alarm.
+                    const seenTexts=seen.filter(m=>!history.includes(m)).map(m=>m.text)
+                    const agreed=reason==='message'&&isAgreedAlarm(seenTexts,sentAssistantTexts)
+                    this.social.configure(id,config,reason==='message',agreed)
+                    const receipt=throughSeq===undefined?undefined:acknowledge(a)
                     acted=true
-                    return true
+                    return receipt&&'note' in receipt?receipt:true
                 }
                 if(name==='qq_list_stickers') return stickerTurn.list(a)
                 if(!prepared) throw Error('INVALID_TOOL')
@@ -791,6 +796,7 @@ export class Manager {
                             "insert or replace into kv values('owner',?,'true',1,?)").run('proactive.success.'+id,Date.now())
                         acted=true
                         delivered++
+                        if(p.text) sentAssistantTexts.push(p.text)
                         if(owner&&!diaryCheck&&p.text){
                             for(const cardId of mentionedCommitmentIds(p.text,surfacedCommitments))
                                 markCommitmentState(this.db,{scope:'owner',cardId,state:'mentioned',at:Date.now()})
@@ -819,7 +825,7 @@ export class Manager {
                 const {frames,notes}=owner?await media.automatic(batch):{frames:[],notes:[]}
                 signal.throwIfAborted()
                 const nudge=owner&&reason==='message'&&this.social.stickerDebt(id,[...history.slice(-2),...batch].map(m=>m.text).join('\n'),stickers().length>0)
-                const wake={key,reason,线索:this.social.clues(id),表情提醒:nudge,图片提示:notes,
+                const wake={key,reason,ownerBusy:this.social.isBusy(id),线索:this.social.clues(id),表情提醒:nudge,图片提示:notes,
                     silentTimeouts:this.social.silent(id),material:[
                         snapshot.material??[...this.social.thoughts(id),...history.slice(-3).map(m=>m.text)].join('\n'),
                         ...(proactive?recentOwnerMoments(this.db,started).map(line=>redact(line,secrets)):[])
@@ -829,7 +835,7 @@ export class Manager {
                     首回复节奏:'先处理已有消息，完整的问题及时回答。需要确认对方是否继续补充时，用 qq_wait_for_messages(purpose="reply", quietMs=12000)，从最后来信计时。',
                     沉睡前观察:'结束语除外，潜水前先观察 90 秒。期间参与回复后重新观察。quiet=false 不代表对方已说完。'+
                         (owner&&reason==='message'?'已看完来信且保留私聊唤醒时，5 分钟至 2 小时的短休闹钟可以直接设。':''),
-                    距上条来信毫秒:Date.now()-(last?.receivedAt??history.at(-1)?.receivedAt??Date.now()),readThroughSeq:snapshot.readThroughSeq??0,
+                    距上条来信毫秒:Date.now()-(last?.receivedAt??history.at(-1)?.receivedAt??Date.now()),readThroughSeq:snapshot.readThroughSeq??this.social.watermark(id),
                     水位说明:'仅确认本批已展示的连续序号。partial 时确认后续读，等待后按 newMessages 决定是否参与。',partial:snapshot.partial??false}
                 const result=await runChatTurn(this.db,{...models,recallSecrets:secrets,diaryCheck,
                     onCompactProgress:stage=>{if(owner) this.compactProgress(stage,progress)},

@@ -1,11 +1,12 @@
 import type {Tier} from '../memory/retention.js'
 import {classifySalience} from '../memory/salience.js'
 import {legacyDefaultDueAt,parseDueAt,defaultRemindWindow} from '../memory/prospective.js'
-import {rebuildEntityGraph} from '../memory/entities.js'
+import {rebuildEntityGraph,syncCardEntities} from '../memory/entities.js'
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { one, rows, type YueDatabase } from '../domain/types.js';
 import { rebuildSearchIndex } from '../memory/indexer.js';
+import {removeSearchDocument} from '../memory/search-projection.js'
 import { transaction } from './transaction.js';
 const sql = (name: string) => readFileSync(fileURLToPath(new URL('./migrations/' + name + '.sql', import.meta.url)), 'utf8');
 
@@ -90,6 +91,26 @@ export function migrate(db: YueDatabase) {
                 if(card.due_at!==due&&card.due_at!==oldDefault) continue
                 const win=defaultRemindWindow(due,card.created_at,card.body)
                 update.run(due,win.remindWindowStart,win.remindWindowEnd,card.id)
+            }
+        }
+        if(db.prepare(`insert or ignore into kv
+            select id,'migration.v061_fixes','true',1,? from scopes where id='owner' and kind='owner'`).run(now).changes){
+            // Vectors can outlive their search document. Match both independently.
+            for(const table of ['search_docs','memory_vectors']){
+                db.exec(`delete from ${table} where kind='message' and (scope,target_id) in (
+                    select m.scope,m.id from messages m join scopes s on s.id=m.scope
+                    where s.kind!='private_diary' and s.id!='private_diary'
+                    and m.role='assistant' and m.channel='qq' and m.turn_id is not null)`)
+            }
+            const retired=rows(db,`update memory_cards set state='retired',updated_at=?
+                where state='active' and kind!='persona' and scope!='private_diary'
+                and scope in (select id from scopes where kind!='private_diary')
+                and (subject_key in ('当前日期','当前时间','今天日期','今天星期')
+                    or (topic in ('日期时间','当前日期') and body glob '*周[一二三四五六日天]*'))
+                returning scope,id`,now)
+            for(const card of retired){
+                removeSearchDocument(db,card.scope,'card',card.id)
+                syncCardEntities(db,card.scope,card.id,now)
             }
         }
         if(graphUpgrade||backfill) rebuildEntityGraph(db,now)

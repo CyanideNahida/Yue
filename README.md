@@ -9,7 +9,7 @@
     <img src="https://img.shields.io/badge/Storage-node%3Asqlite%20(FTS5%20%2B%20Fallback)-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite" />
     <img src="https://img.shields.io/badge/Runtime%20Deps-0-brightgreen?style=flat-square" alt="Zero Runtime Dependencies" />
     <img src="https://img.shields.io/badge/Hard%20Eval-140%2F140%20(0%25%20FPR)-0ea5e9?style=flat-square" alt="Hard Eval 140/140" />
-    <img src="https://img.shields.io/badge/Tests-444%2F444-10b981?style=flat-square" alt="Tests 444/444" />
+    <img src="https://img.shields.io/badge/Tests-454%2F454-10b981?style=flat-square" alt="Tests 454/454" />
     <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
   </p>
 </div>
@@ -132,7 +132,7 @@ Yue 内置了 140 题对抗评测集（`eval:hard`）、强制无 FTS5 降级评
 | 10,000 规模 · 1-Hop 实体联想附加 P95 | **0.51 ms** |
 | 365 天混入 3,000 / 5,000 条闲聊 · 核心记忆 Top-3 命中 | **20 / 20 (100%)** |
 | 100 轮连续对话 · 冻结前缀稳定率 / 漂移次数 | **100% / 0 次** |
-| 单元测试 & 集成回归 | **444 / 444 PASS** |
+| 单元测试 & 集成回归 | **454 / 454 PASS** |
 
 完整分阶段演进数据见 [记忆基准记录](docs/MEMORY-BENCHMARK-BASELINE.md) 与 [YueMemoryProgram 设计文档](docs/YueMemoryProgram.md)。
 
@@ -165,7 +165,7 @@ npm install
 npm run check
 ```
 
-`npm run check` 会依次执行 TypeScript 类型检查、构建、444 项单测与集成测试、合成记忆评测以及无 FTS5 降级评测。
+`npm run check` 会依次执行 TypeScript 类型检查、构建、454 项单测与集成测试、合成记忆评测以及无 FTS5 降级评测。
 
 ### 2. 单独跑记忆基准测试
 
@@ -213,7 +213,7 @@ src/
 ├── context/        # 冻结前缀上下文装配、Token 预算与实测校准、可见性过滤
 ├── compression/    # 3 步无痛自动压缩、原文证据校验、断电孤儿任务回收与备份留存
 ├── reflection/     # 每日复盘、跨日/断网补记、周主题精炼
-├── db/             # node:sqlite Schema 迁移（001–011）、WAL 事务、VACUUM INTO 哈希校验备份
+├── db/             # node:sqlite Schema 迁移（001–013）、WAL 事务、VACUUM INTO 哈希校验备份
 ├── domain/         # 作用域权限与隐私边界（含 private_diary 物理隔离）
 ├── gateway/        # OpenAI 兼容流式网关、SSE 解析、用量与缓存账本
 ├── core/           # 对话回合引擎、只读工具调度、自动压缩冷却
@@ -221,7 +221,7 @@ src/
 ├── adapters/       # 可选 OneBot v11 (SnowLuma) 渠道适配与 7 重防双发互锁
 └── eval/           # 140 题对抗基准、规模/抗噪/冻结前缀离线评测框架
 docs/               # 记忆架构演进计划、基准数据与桌面/渠道文档
-tests/              # 444 项单元测试与端到端回归测试
+tests/              # 454 项单元测试与端到端回归测试
 ```
 
 ---

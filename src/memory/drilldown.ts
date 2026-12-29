@@ -6,6 +6,7 @@ import type {Access} from '../core/tools.js'
 import {relativeTime} from './relative-time.js'
 import {matchCenteredExcerpt} from './excerpt.js'
 import {recall,type Match} from './recall.js'
+import {searchableMessage} from './search-projection.js'
 
 type Dates={fromDate?:string;toDate?:string;limit?:number}
 type Query=Access & {recallSecrets?:readonly string[]}
@@ -35,7 +36,7 @@ export function ownerAccess(db:YueDatabase,q:Access){
     const {scope}=resolveScope(db,q)
     return ownerDesktop(db,q)||scope==='owner'&&/^qq:private:\d+$/.test(q.threadId)
 }
-const valid=`scope=? and thread_id=? and occurred_at<=? and role in ('user','assistant')
+const valid=`scope=? and thread_id=? and occurred_at<=? and ${searchableMessage}
     and coalesce(json_extract(metadata_json,'$.failed'),0)=0 and json_type(metadata_json,'$.tool_calls') is null`
 const cardFilter=`scope=? and created_at<=? and (event_at is null or event_at<=?)
     and (valid_from is null or valid_from<=?) and (valid_to is null or valid_to>?)`

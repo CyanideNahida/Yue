@@ -6,6 +6,7 @@ import {normalizedBody} from '../memory/tokenize.js'
 import {sanitizeTriggers} from '../memory/triggers.js'
 import {polarityConflict} from '../memory/polarity.js'
 import {checkCycles} from '../memory/temporal.js'
+import {dateOf} from '../compression/guard.js'
 import {refreshCardDocument} from '../memory/search-projection.js'
 
 const salience=['routine','care','high_warmth','milestone']
@@ -16,16 +17,19 @@ function fragmentKeys(c:Row){
     return keys
 }
 function compatible(a:Row,b:Row){
-    if(normalizedBody(a.body)===normalizedBody(b.body)) return true
-    if(a.kind==='event'||b.kind==='event'){
-        if(a.event_at==null||b.event_at==null||
-            Math.floor((a.event_at+28800000)/day)!==Math.floor((b.event_at+28800000)/day)) return false
+    const timed=(c:Row)=>c.kind==='event'||c.kind==='commitment'
+    if(timed(a)||timed(b)){
+        const ta=a.event_at??a.due_at,tb=b.event_at??b.due_at
+        if(ta==null||tb==null||
+            Math.floor((ta+28800000)/day)!==Math.floor((tb+28800000)/day)) return false
     }
+    if(normalizedBody(a.body)===normalizedBody(b.body)) return true
     const older=(a.valid_from??a.created_at)<(b.valid_from??b.created_at)?a:b
     return !polarityConflict(older.body,older===a?b.body:a.body)
 }
 
 export function runDreamConsolidation(db:YueDatabase,{scope,asOf}:{scope:string;asOf:number}){
+    const startedAt=Date.now()
     return transaction(db,()=>{
         const stats={demoted:0,expired:0,merged:0,promoted:0}
         if(scope==='private_diary'||!one(db,"select id from scopes where id=? and kind!='private_diary'",scope).id) return stats
@@ -102,6 +106,9 @@ export function runDreamConsolidation(db:YueDatabase,{scope,asOf}:{scope:string;
             refreshCardDocument(db,scope,winner.id,asOf) // also rebuilds entity links
         }
         if(stats.merged) checkCycles(db)
+        db.prepare(`insert into kv values(?,'maintenance.stats.dream',?,1,?) on conflict(scope,key)
+            do update set value_json=excluded.value_json,revision=revision+1,updated_at=excluded.updated_at`)
+            .run(scope,JSON.stringify({logicalDate:dateOf(asOf),startedAt,finishedAt:Date.now(),cardsScanned:cards.length,...stats}),asOf)
         return stats
     })
 }

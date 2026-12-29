@@ -23,7 +23,7 @@ export function normalizeTime(text:string,at:number){
         return w[2]?dateOf(start+'一二三四五六日'.indexOf(w[2].replace('天','日'))*day):dateOf(start)+'至'+dateOf(start+6*day)
     })
 }
-export const factPrompt='facts 为数组，每条含 speaker(user/assistant)、body(逐字摘录同一说话人的完整陈述)、sourceMessageIds(原文 id 数组)、kind(fact/event/preference/commitment/feeling)、topic、subject_key、predicate_key、confidence(0到1)，可选 salience(milestone/high_warmth/care/routine)，可选 triggers(最多12个2至16字的具体联想词，只依据原话，不引用工具输出)。不把还没洗澡、刚吃完等短暂状态当作长期 fact，body 要保留主语和具体对象，避免只摘“我已经订好了”。不得提取凭据或修改人格。'
+export const factPrompt='facts 为数组，每条含 speaker(user/assistant)、body(逐字摘录同一说话人的完整陈述)、sourceMessageIds(原文 id 数组)、kind(fact/event/preference/commitment/feeling)、topic、subject_key、predicate_key、confidence(0到1)，可选 salience(milestone/high_warmth/care/routine)，可选 triggers(最多12个2至16字的具体联想词，只依据原话，不引用工具输出)。不把还没洗澡、刚吃完等短暂状态当作长期 fact，不得提取当前时间、今天星期几、过了零点是周几等瞬时日历断言；助手单方口误不得作为持久事实。body 要保留主语和具体对象，避免只摘“我已经订好了”。不得提取凭据或修改人格。'
 function outsideOnly(f:Row,source:Row[],outside:string[]){
     if(!outside.length) return false
     const speech=source.filter(m=>m.role===f.speaker&&f.sourceMessageIds.includes(m.id)).map(m=>m.body)
@@ -53,10 +53,31 @@ export function grounded(f:Row,source:Row[],outside:string[]=[]){
         !outsideOnly(f,source,outside) &&
         !(f.subject_key==='user'&&f.speaker!=='user'||f.subject_key==='assistant'&&f.speaker!=='assistant')
 }
-function eventTime(body:string,value:unknown){
+const calendarMeta=/^(?:当前日期|当前时间|今天日期|今天星期|当前星期|星期几|日期时间)$/
+const weekdayClaim=/(?:今天|现在|如今|刚?过了零点|已经)[^。！？\n]{0,8}?(?:就是|是|已经(?:是)?|变(?:成)?)(?:周|星期|礼拜)([一二三四五六日天])/
+const bareClock=/^(?:[哦啊嗯对呀哎嘛，,\s]*)(?:(?:刚?过了零点|现在|今天|如今)(?:就|已经|也)?是?(?:(?:周|星期|礼拜)[一二三四五六日天]|\d{1,2}点\d{0,2}分?)|(?:周|星期|礼拜)[一二三四五六日天])[了啦呀啊哦吧。！!~～\s]*$/
+
+export function isEphemeralOrFalseCalendar(f:Row,body:string,occurredAt:number){
+    const meta=[f.subject_key,f.topic,f.predicate_key].some(v=>typeof v==='string'&&calendarMeta.test(v.trim()))
+    const claim=weekdayClaim.exec(String(f.body??''))??weekdayClaim.exec(body)
+    if(claim){
+        const actual='日一二三四五六'[new Date(occurredAt+28800000).getUTCDay()]
+        const claimed=claim[1]==='天'?'日':claim[1]
+        if(claimed!==actual) return true
+    }
+    const kind=f.kind??'fact'
+    if(meta&&(kind==='fact'||bareClock.test(String(f.body??'').trim())||!!claim)) return true
+    if(kind==='fact'&&(bareClock.test(String(f.body??'').trim())||(f.speaker==='assistant'&&!!claim))) return true
+    return false
+}
+function eventTime(body:string,value:unknown,occurredAt?:number){
     const date=body.match(/(\d{4})[-年/](\d{1,2})[-月/](\d{1,2})日?/)
     try{
-        if(date) return shanghai(date[1]+'-'+date[2]!.padStart(2,'0')+'-'+date[3]!.padStart(2,'0'))
+        if(date){
+            const ymd=date[1]+'-'+date[2]!.padStart(2,'0')+'-'+date[3]!.padStart(2,'0')
+            if(occurredAt!=null&&ymd===dateOf(occurredAt)&&!/\d{1,2}[:：点时]/.test(body)) return occurredAt
+            return shanghai(ymd)
+        }
         if(typeof value==='string') return shanghai(value)
         if(typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<8640000000000000) return value
     }catch{ /* Ignore malformed dates. */ }
@@ -68,12 +89,15 @@ export function saveFacts(db:YueDatabase,scope:string,at:number,source:Row[],fac
             if(!grounded(f,source,outside)||!safe(JSON.stringify(f))||!['fact','preference','event','commitment','feeling'].includes(f.kind??'fact')) continue
             const m=source.find(x=>x.id===f.sourceMessageIds[0])!
             const body=normalizeTime(f.body,m.occurred_at)
+            if(isEphemeralOrFalseCalendar(f,body,m.occurred_at)) continue
             const subject=typeof f.subject_key==='string'?f.subject_key.trim():''
             const predicate=typeof f.predicate_key==='string'?f.predicate_key.trim():''
             const confidence=typeof f.confidence==='number'&&f.confidence>=0&&f.confidence<=1?f.confidence:0.5
             const messageIds=[...new Set<string>(f.sourceMessageIds)]
             const scheduled=f.kind==='commitment'||f.kind==='event'
-            const eventAt=(scheduled?parseDueAt(f.body,m.occurred_at):undefined)??eventTime(body,f.event_at)
+            const parsedDue=scheduled?parseDueAt(f.body,m.occurred_at):undefined
+            const explicitClock=/\d{1,2}[:：点时]|凌晨|早上|上午|中午|下午|傍晚|晚上|夜里|下班|午休/.test(f.body)
+            const eventAt=(parsedDue!=null&&(explicitClock||parsedDue>m.occurred_at)?parsedDue:undefined)??eventTime(body,f.event_at,m.occurred_at)
             const same=one(db,`select c.id,c.kind,c.event_at,c.triggers_json from memory_cards c left join search_docs d
                 on d.scope=c.scope and d.kind='card' and d.target_id=c.id
                 where c.scope=? and c.state='active' and (c.body=? or coalesce(d.normalized,normalized_body(c.body))=?)

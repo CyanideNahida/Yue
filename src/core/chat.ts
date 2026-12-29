@@ -5,8 +5,9 @@ import {redact as clean} from '../domain/sensitive.js'
 import {archiveExecution,executionCode} from '../ops/execution-archive.js'
 import {requestTokens} from '../context/budget.js'
 import {batchRows} from '../context/wake.js'
+import {messageIdentity} from '../adapters/snowluma/live.js'
 import {randomUUID} from 'node:crypto'
-import type {Row,YueDatabase} from '../domain/types.js'
+import {one,type Row,type YueDatabase} from '../domain/types.js'
 import {resolveScope} from '../domain/policy.js'
 import {buildContext,inspectContext,type ContextInput} from '../context/builder.js'
 import {indexLive} from '../memory/indexer.js'
@@ -69,12 +70,14 @@ export async function runChatTurn(db:YueDatabase,q:ChatInput){
         q.onTurn?.(turnId)
         const body=wellFormed(q.message)
         const currentId=append({role:'user',content:body})
+        const batch=desktop?[]:batchRows(q.message)
+        const commandIds=new Set(batch.map(messageIdentity))
         if(!q.diaryCheck&&!q.images?.length&&q.target===(desktop?'desktop':'qq-reserved2')) applyDirectMemoryCommand(db,{
             scope,threadId:q.threadId,asOf:q.asOf,
             userMessages:[{id:currentId,body,occurredAt:q.asOf}]
         })
         if(!desktop){
-            const media=batchRows(q.message).flatMap(m=>[...(m.attachments??[]),...(m.forwardIds??[]).map((id:string)=>({kind:'forward',id}))])
+            const media=batch.flatMap(m=>[...(m.attachments??[]),...(m.forwardIds??[]).map((id:string)=>({kind:'forward',id}))])
             if(media.length) db.prepare('update messages set media_json=? where id=?').run(safeJson(media),currentId)
         }
         const context={...q,config:{...(q.provider.contextWindow?{contextWindow:q.provider.contextWindow}:{}),...q.config},model:q.provider.model,currentId,input:q.message}
@@ -107,7 +110,7 @@ export async function runChatTurn(db:YueDatabase,q:ChatInput){
         }
         const social=desktop?undefined:q.social
         if(social&&q.images?.length) messages.at(-1)!.images=q.images
-        let untrusted=!!q.images?.length||(!desktop&&batchRows(q.message).some(m=>m.replyQuote||m.forwardIds?.length||m.attachments?.length))
+        let untrusted=!!q.images?.length||batch.some(m=>m.replyQuote||m.forwardIds?.length||m.attachments?.length)
         let stalled=0,lastFailure='',supplemented=false
         let modelMs=0,waitMs=0,hadToolFailure=false
         const unresolved=new Set<string>()
@@ -145,7 +148,7 @@ export async function runChatTurn(db:YueDatabase,q:ChatInput){
                 transaction(db,()=>{
                     const replyId=append({role:'assistant',content:result.content})
                     indexLive(db,scope,'message',currentId)
-                    indexLive(db,scope,'message',replyId)
+                    if(desktop) indexLive(db,scope,'message',replyId)
                     if(desktop&&scope==='owner'&&!q.diaryCheck){
                         for(const cardId of mentionedCommitmentIds(result.content,upcomingCommitments))
                             markCommitmentState(db,{scope,cardId,state:'mentioned',at:Date.now()})
@@ -201,7 +204,10 @@ export async function runChatTurn(db:YueDatabase,q:ChatInput){
                         unresolved.add(name)
                         if(lastFailure===name) halt=true
                         failure=name
-                    }else if(!failed&&!value?.skipped&&!value?.coalesced) unresolved.delete(name)
+                    }else if(!failed&&!value?.skipped&&!value?.coalesced){
+                        const recovered=unresolved.delete(name)
+                        if(name==='qq_wait_for_messages'&&(recovered||value?.observationCompleted===true)) advanced=true
+                    }
                     if(!failed&&!value?.skipped&&!(name==='qq_mark_read'&&value?.note)&&name!=='qq_wait_for_messages'&&!advances.has(name)){
                         advances.add(name)
                         advanced=true
@@ -219,10 +225,25 @@ export async function runChatTurn(db:YueDatabase,q:ChatInput){
                 try{
                     const value=await social.execute(call.function.name,JSON.parse(call.function.arguments),turnId)
                     durationMs=Math.max(0,Date.now()-stepAt)
-                    if(!supplemented&&q.target==='qq-reserved2'&&!q.diaryCheck&&call.function.name==='qq_wait_for_messages'){
+                    if(q.target==='qq-reserved2'&&!q.diaryCheck&&call.function.name==='qq_wait_for_messages'){
                         const data=value as Row
-                        const text=clean((data?.newMessages??[]).map((m:Row)=>m.text).join(' '),q.recallSecrets)
-                        if(/还记得|上次|之前|以前|记不记得|聊过/.test(text)){
+                        const arrivals:Row[]=Array.isArray(data?.newMessages)?data.newMessages:[]
+                        for(const m of arrivals){
+                            if(typeof m?.text!=='string') continue
+                            const identity=messageIdentity(m)
+                            if(commandIds.has(identity)) continue
+                            commandIds.add(identity)
+                            if(m.forwarded||m.forwardIds?.length||m.attachments?.length||m.media?.length||m.replyQuote||
+                                m.private||['assistant','system','tool','other'].includes(m.speaker)) continue
+                            // The queue uses local arrival time, but the receipt can carry QQ's original timestamp.
+                            const occurredAt=one(db,'select occurred_at from qq_incoming where thread_id=? and identity=?',
+                                q.threadId,identity).occurred_at
+                            if(occurredAt===undefined) continue
+                            applyDirectMemoryCommand(db,{scope,threadId:q.threadId,asOf:Math.max(q.asOf,occurredAt),
+                                userMessages:[{id:'in:'+JSON.stringify([q.threadId,identity]),body:m.text,occurredAt}]})
+                        }
+                        const text=clean(arrivals.map(m=>m?.text).join(' '),q.recallSecrets)
+                        if(!supplemented&&/还记得|上次|之前|以前|记不记得|聊过/.test(text)){
                             supplemented=true
                             const trace=recallWithTrace(db,{...q,text,mode:'current',limit:3},{...visibility(db,scope,q.threadId,view.snapshot),currentId})
                             const extra=search(db,q,text,undefined,trace.selected).filter(h=>!hits.some(m=>m.id===h.id)).slice(0,2)
