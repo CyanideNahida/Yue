@@ -10,7 +10,8 @@
     <img src="https://img.shields.io/badge/Runtime%20Deps-0-brightgreen?style=flat-square" alt="Zero Runtime Dependencies" />
     <img src="https://img.shields.io/badge/Hard%20Eval-140%2F140%20(0%25%20FPR)-0ea5e9?style=flat-square" alt="Hard Eval 140/140" />
     <img src="https://img.shields.io/badge/Tests-454%2F454-10b981?style=flat-square" alt="Tests 454/454" />
-    <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
+    <img src="https://img.shields.io/badge/License-MITNC--1.0-f59e0b?style=flat-square" alt="MITNC-1.0 License" />
+    <img src="https://img.shields.io/badge/AI%20Policy-NO%20CLAUDE-e11d48?style=flat-square" alt="No Claude" />
   </p>
 </div>
 
@@ -238,4 +239,4 @@ tests/              # 454 项单元测试与端到端回归测试
 
 ## License
 
-[MIT](LICENSE) © CyanideNahida
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) © CyanideNahida
